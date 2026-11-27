@@ -87,7 +87,8 @@ describe("sections du retour", () => {
 
   it("masque les sections propres au retour quand elles sont vides", () => {
     const t = titles({});
-    expect(t).toContain("IX PLAN D’ACTION");
+    expect(t).toContain("VIII PLAN D’ACTION");
+    expect(t).toContain("IX PISTES DE SOLUTION"); // retour : plan d’action avant les pistes
     expect(t.some((x) => /SYNTHÈSE|QUESTIONS|AAV|SOURCES/.test(x))).toBe(false);
   });
   it("renumérote les sections affichées", () => {

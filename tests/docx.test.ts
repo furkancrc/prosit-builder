@@ -165,12 +165,13 @@ describe("buildDocx (modèle Boucle PBL)", () => {
     expect(blocks[2].rows).toEqual([["Composante", "Exemples"], ["Matériel", "postes, serveurs"]]);
     expect(get("etude").map((i) => i.text)).toEqual(["Réaliser le schéma du SI", "Rappel des rôles"]);
     expect(get("questions").map((i) => [i.text, i.detail])).toEqual([["Qu’est-ce qu’un SI ?", "Voir au-dessus"]]);
-    // AAV : « [n] » = importance gardée, statut coloré choisi par l'étudiant (acquis, partiel, non acquis)
+    // AAV : « [n] » = importance, conservé ; statut coloré validé / partiel / non validé
     expect(get("objectifs").map((i) => [i.text, i.status])).toEqual([
       ["[3] Schématiser le SI", "valid"],
       ["[4] Cartographie", "partial"],
     ]);
-    expect(doc.match(/Partiellement validée/g)).toHaveLength(2); // légendes des pistes et des AAV
+    expect(doc.match(/Partiellement validée/g)).toHaveLength(1); // légende des pistes
+    expect(doc).toMatch(/Partiellement validé <[\s\S]*\[3\] Schématiser le SI/); // légende des AAV, au masculin
   });
 
   it("l'aller n'exporte ni définitions ni statuts", async () => {

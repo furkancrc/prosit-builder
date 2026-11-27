@@ -16,10 +16,11 @@ export type GenKind = "definition" | "justification" | "plan";
 export type StructuredPatch = Partial<Pick<ListItem, "text" | "detail" | "status" | "description" | "points" | "etapes" | "interet">>;
 
 /** Type de génération d'un champ de liste (null : pas de génération structurée). */
-export function genKindFor(field: { plan?: boolean; status?: boolean; detail?: string; noAi?: boolean }): GenKind | null {
+export function genKindFor(field: { plan?: boolean; status?: boolean; statusMasc?: boolean; detail?: string; noAi?: boolean }): GenKind | null {
   if (field.noAi) return null; // AAV : le statut « acquis ou non » est celui de l'étudiant
   if (field.plan) return "plan";
-  if (field.status) return "justification";
+  // AAV : le commentaire n'est pas la justification d'une hypothèse
+  if (field.status && !field.statusMasc) return "justification";
   if (field.detail) return "definition";
   return null;
 }

@@ -62,10 +62,10 @@ export type ListItem = z.infer<typeof ListItemSchema>;
  * color : couleur franche (boutons, légende) ; highlight : surlignage du texte dans le document,
  * comme les pistes et AAV surlignés du modèle « PrositRetourPBL1.docx ».
  */
-export const STATUS_META: Record<PisteStatus, { label: string; short: string; color: string; highlight: string; symbol: string }> = {
-  valid: { label: "Validée", short: "Validée", color: "#2E7D32", highlight: "#9BE89B", symbol: "✔" },
-  partial: { label: "Partiellement validée", short: "Partielle", color: "#E67E00", highlight: "#FFC870", symbol: "◐" },
-  invalid: { label: "Non validée", short: "Non validée", color: "#C62828", highlight: "#FF8A8A", symbol: "✘" },
+export const STATUS_META: Record<PisteStatus, { label: string; short: string; labelM: string; shortM: string; color: string; highlight: string; symbol: string }> = {
+  valid: { label: "Validée", short: "Validée", labelM: "Validé", shortM: "Validé", color: "#2E7D32", highlight: "#9BE89B", symbol: "✔" },
+  partial: { label: "Partiellement validée", short: "Partielle", labelM: "Partiellement validé", shortM: "Partiel", color: "#E67E00", highlight: "#FFC870", symbol: "◐" },
+  invalid: { label: "Non validée", short: "Non validée", labelM: "Non validé", shortM: "Non validé", color: "#C62828", highlight: "#FF8A8A", symbol: "✘" },
 };
 
 export const FieldValueSchema = z.union([z.string().max(50000), z.array(ListItemSchema).max(500)]);

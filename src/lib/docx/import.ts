@@ -292,8 +292,8 @@ export function importFromXml(
       if (prev.kind === "p" && prev.images.length) return; // déjà utilisée comme légende
     }
     if (/^prosit(aller|retour)$/.test(normKey(p.text)) || /^boucle\s+pbl/i.test(p.text)) return;
-    // légende des statuts (« ✔ Validée ◐ Partiellement validée ✘ Non validée ») : pas un élément
-    if (/partiellementvalidee.*nonvalidee/.test(normKey(p.text))) return;
+    // légende des statuts (« ✔ Validée ◐ Partiellement validée ✘ Non validée », au masculin pour les AAV) : pas un élément
+    if (/partiellementvalidee?.*nonvalidee?/.test(normKey(p.text))) return;
 
     // Titres : style Word, ou paragraphe court reconnu (format tableau / texte libre)
     if (isHeadingStyle(p.style)) {

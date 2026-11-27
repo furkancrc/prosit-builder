@@ -160,3 +160,19 @@ describe("formatProsit : pistes de l'aller et accents des verbes", () => {
     expect(formatProsit(out, "aller")).toEqual(out);
   });
 });
+
+describe("formatProsit : AAV", () => {
+  it("garde le numéro « [n] » en tête et le statut, retire les citations ailleurs", () => {
+    const content: Content = {
+      objectifs: [
+        { id: "a", text: "[2] expliquer les droits d'accès [1]", level: 0, status: "valid" },
+        { id: "b", text: "[5]   Organiser l'arborescence", level: 0, status: "partial" },
+      ],
+    };
+    const out = formatProsit(content, "retour").objectifs as ListItem[];
+    expect(out.map((i) => [i.text, i.status])).toEqual([
+      ["[2] Expliquer les droits d'accès", "valid"],
+      ["[5] Organiser l'arborescence", "partial"],
+    ]);
+  });
+});

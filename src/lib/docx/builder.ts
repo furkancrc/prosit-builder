@@ -55,6 +55,7 @@ const SZ_SECTION = 30; // 15 pt
 const SZ_TITLE = 40; // 20 pt
 const SZ_BANNER = 22; // 11 pt
 const SZ_BULLET = 14; // 7 pt
+const SZ_PLAN_TITLE = 24; // 12 pt : titre d'un élément du plan d'action
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } as const;
 const NO_BORDERS = { top: NONE, bottom: NONE, left: NONE, right: NONE };
@@ -89,6 +90,9 @@ export function buildDocument({ meta, type, content, settings, assets }: BuildOp
   const secondary = plain ? "000000" : hex(settings.docSecondaryColor);
   const tableHead = classic ? CLASSIC_BLUE : rapport ? RAPPORT_ORANGE : accent;
   const tableHeadFg = plain ? "FFFFFF" : readableOn(settings.accentColor);
+  // titre d'un élément du plan d'action : couleur des titres du style, filet clair (jaune CESI)
+  const planTitleColor = classic ? CLASSIC_BLUE : rapport ? RAPPORT_ORANGE : "000000";
+  const planRule = classic ? CLASSIC_LIGHT : rapport ? RAPPORT_ORANGE : accent;
   // listes serrées dans le style classique (comme les puces Word), aérées en CESI
   const listSpacing = plain ? { after: 0, line: 259 } : { after: 60 };
 
@@ -97,7 +101,7 @@ export function buildDocument({ meta, type, content, settings, assets }: BuildOp
     new TextRun({ text: text.replace(/\s*\n\s*/g, " "), font, bold: o.bold ?? false, italics: o.italics, size: o.size ?? SZ_BODY, color: o.color ?? "000000" });
 
   /** Texte avec **gras** en ligne. */
-  const runs = (text: string, o: { bold?: boolean; size?: number } = {}) =>
+  const runs = (text: string, o: { bold?: boolean; size?: number; color?: string } = {}) =>
     splitBold(text).map((seg) => run(seg.text, { ...o, bold: o.bold || seg.bold }));
 
   /** Texte surligné (fond coloré) selon le statut validée / partielle / non validée. */
@@ -293,10 +297,13 @@ export function buildDocument({ meta, type, content, settings, assets }: BuildOp
       new Paragraph({
         keepNext: hasMore,
         keepLines: true,
-        spacing: { before: first ? 60 : 120, after: hasMore ? 40 : 0 },
+        // titre d'un élément développé : sous-titre (plus grand, couleur du style, filet dessous),
+        // nettement distinct des libellés en gras du développement
+        spacing: { before: first ? 60 : hasMore ? 280 : 120, after: hasMore ? 80 : 0 },
+        border: hasMore ? { bottom: { style: BorderStyle.SINGLE, size: 6, color: planRule, space: 1 } } : undefined,
         // niveau conservé pour un contenu non formaté (sous-éléments) ; après formatProsit, tout est au niveau 0
         numbering: { reference: style, level: it.level, instance },
-        children: runs(it.text, { bold: hasMore }),
+        children: runs(it.text, hasMore ? { bold: true, size: SZ_PLAN_TITLE, color: planTitleColor } : {}),
       }),
     );
     // description : un paragraphe Word par ligne
@@ -432,7 +439,7 @@ export function buildDocument({ meta, type, content, settings, assets }: BuildOp
             spacing: { after: 80 },
             children: (Object.keys(STATUS_META) as PisteStatus[]).flatMap((st, i) => [
               ...(i ? [run("   ", { size: 17 })] : []),
-              hl(` ${STATUS_META[st].symbol} ${STATUS_META[st].label} `, st, { size: 17, bold: true }),
+              hl(` ${STATUS_META[st].symbol} ${b.masc ? STATUS_META[st].labelM : STATUS_META[st].label} `, st, { size: 17, bold: true }),
             ]),
           }),
         ];

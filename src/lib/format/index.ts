@@ -54,7 +54,10 @@ function formatPlainList(items: ListItem[], withDetail: boolean): ListItem[] {
     .filter((i) => !(isTitleLine(i.text, { strict: true }) && !i.detail?.trim() && !i.blocks?.length))
     .map((i) => {
       const out: ListItem = { ...i };
-      out.text = cleanText(i.text.replace(/\s*\n\s*/g, " "));
+      // numéro en tête (« [3] » : importance d'un AAV) conservé — ailleurs, « [n] » est une citation retirée
+      const lead = /^\s*(\[\d{1,2}\])\s*/.exec(i.text);
+      const body = cleanText((lead ? i.text.slice(lead[0].length) : i.text).replace(/\s*\n\s*/g, " "));
+      out.text = lead ? (body ? `${lead[1]} ${body}` : lead[1]) : body;
       if (i.detail !== undefined) {
         const d = cleanMultiline(i.detail);
         if (d) out.detail = d;

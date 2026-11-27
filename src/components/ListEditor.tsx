@@ -33,6 +33,8 @@ interface Props {
   detailLabel?: string;
   /** Prosit retour : statut validée / partielle / non validée par élément. */
   withStatus?: boolean;
+  /** Libellés du statut au masculin (AAV : « Validé », « Partiel »…). */
+  statusMasc?: boolean;
   /** Prosit retour : blocs riches (texte, images, tableaux) sous chaque élément. */
   rich?: boolean;
   /** Bouton de l'assistant sur chaque élément (corriger, améliorer, rédiger la définition). */
@@ -43,7 +45,7 @@ interface Props {
   extraCols?: string[];
 }
 
-export function ListEditor({ items, style, onChange, placeholder, label, detailLabel, withStatus, rich, onAssist, plan, extraCols }: Props) {
+export function ListEditor({ items, style, onChange, placeholder, label, detailLabel, withStatus, statusMasc, rich, onAssist, plan, extraCols }: Props) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const numbers = numberItems(items);
@@ -122,6 +124,7 @@ export function ListEditor({ items, style, onChange, placeholder, label, detailL
                 onPatch={(patch) => update(it.id, patch)}
                 detailLabel={detailLabel}
                 withStatus={withStatus}
+                statusMasc={statusMasc}
                 rich={rich}
                 extraCols={extraCols}
                 plan={plan}
@@ -154,6 +157,8 @@ interface RowProps {
   onPatch: (patch: Partial<ListItem>) => void;
   detailLabel?: string;
   withStatus?: boolean;
+  /** Libellés du statut au masculin (AAV : « Validé », « Partiel »…). */
+  statusMasc?: boolean;
   rich?: boolean;
   plan?: boolean;
   extraCols?: string[];
@@ -264,7 +269,7 @@ function Row(p: RowProps) {
           {p.item.genHash && (
             <p className="text-[0.7rem] text-muted">{isManual(p.item) ? "Modifié à la main : « Générer le retour » ne l’écrase pas" : "Généré par l’IA"}</p>
           )}
-          {p.withStatus && <StatusPicker value={p.item.status} onChange={(status) => p.onPatch({ status })} />}
+          {p.withStatus && <StatusPicker masc={p.statusMasc} value={p.item.status} onChange={(status) => p.onPatch({ status })} />}
           {p.plan && <PlanFields item={p.item} onPatch={p.onPatch} />}
           {p.detailLabel && !p.plan && (
             <AutoTextarea
@@ -304,9 +309,9 @@ function IconBtn({ label, onClick, disabled, className = "", children }: { label
   );
 }
 
-function StatusPicker({ value, onChange }: { value?: PisteStatus; onChange: (v: PisteStatus | undefined) => void }) {
+function StatusPicker({ value, onChange, masc }: { value?: PisteStatus; onChange: (v: PisteStatus | undefined) => void; masc?: boolean }) {
   return (
-    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Statut de la piste">
+    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={masc ? "Statut de l’acquis" : "Statut de la piste"}>
       {(Object.keys(STATUS_META) as PisteStatus[]).map((st) => {
         const m = STATUS_META[st];
         const on = value === st;
@@ -319,9 +324,9 @@ function StatusPicker({ value, onChange }: { value?: PisteStatus; onChange: (v: 
             onClick={() => onChange(on ? undefined : st)}
             className="rounded-sm border px-2 py-0.5 text-xs font-semibold"
             style={on ? { background: m.color, borderColor: m.color, color: "#fff" } : { borderColor: m.color, color: m.color }}
-            title={on ? "Cliquer pour retirer le statut" : m.label}
+            title={on ? "Cliquer pour retirer le statut" : masc ? m.labelM : m.label}
           >
-            {m.symbol} {m.short}
+            {m.symbol} {masc ? m.shortM : m.short}
           </button>
         );
       })}

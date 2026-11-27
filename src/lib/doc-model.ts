@@ -21,7 +21,7 @@ export type Block =
   | { kind: "para"; text: string }
   | { kind: "list"; style: ListStyle; items: ListItem[]; instance: number; withStatus?: boolean; asTable?: string[]; plan?: boolean }
   /** Légende des couleurs de statut (pistes de solution du retour). */
-  | { kind: "legend" }
+  | { kind: "legend"; masc?: boolean }
   | { kind: "roles"; items: { label: string; value: string }[] }
   | { kind: "empty"; text: string };
 
@@ -135,7 +135,7 @@ export function buildDocModel(meta: Meta, type: DocType, rawContent: Content, st
         const items = normalizeList((v as ListItem[]).filter((i) => i.text.trim() !== ""));
         if (items.length === 0) blocks.push({ kind: "empty", text: "—" });
         else {
-          if (f.status) blocks.push({ kind: "legend" });
+          if (f.status) blocks.push({ kind: "legend", masc: f.statusMasc });
           // les définitions / statuts ne sont rendus que si le champ les prévoit
           const clean = items.map((i) => ({
             ...i,

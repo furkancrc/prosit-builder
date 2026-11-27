@@ -979,6 +979,7 @@ function FieldEditor({
           onChange={onChange}
           detailLabel={field.detail}
           withStatus={field.status}
+          statusMasc={field.statusMasc}
           rich={field.rich}
           plan={field.plan}
           extraCols={field.asTable && field.asTable.length > 2 ? field.asTable.slice(2) : undefined}

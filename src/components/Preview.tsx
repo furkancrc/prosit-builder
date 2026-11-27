@@ -28,6 +28,9 @@ export function Preview({ meta, type, content, settings }: { meta: Meta; type: D
   const LIGHT = "#8EAADB";
   /** Puces du style classique : « - », « o », « ▪ » (au lieu des ■ CESI). */
   const mk = (m: string, level: number) => (plain && m === "■" ? (classic ? ["-", "o", "▪"] : ["•", "o", "▪"])[level] ?? "-" : m);
+  // titre d'un élément du plan d'action : couleur des titres du style, filet clair (jaune CESI) — identique au .docx
+  const planTitle = classic ? BLUE : rapport ? ORANGE : "#000000";
+  const planRule = classic ? LIGHT : rapport ? ORANGE : accent;
   const headFont = classic && settings.docFont === "Calibri" ? "'Calibri Light', Carlito, 'Segoe UI Light', sans-serif" : undefined;
 
   return (
@@ -127,7 +130,7 @@ export function Preview({ meta, type, content, settings }: { meta: Meta; type: D
               <p key={k} className="mb-[4pt] flex flex-wrap gap-x-[10pt] text-[8.5pt] font-bold">
                 {(Object.keys(STATUS_META) as PisteStatus[]).map((st) => (
                   <span key={st} className="px-[2pt]" style={{ background: STATUS_META[st].highlight }}>
-                    {STATUS_META[st].symbol} {STATUS_META[st].label}
+                    {STATUS_META[st].symbol} {b.masc ? STATUS_META[st].labelM : STATUS_META[st].label}
                   </span>
                 ))}
               </p>
@@ -143,10 +146,15 @@ export function Preview({ meta, type, content, settings }: { meta: Meta; type: D
                   {b.items.map((it, i) => {
                     const more = !!(it.description || it.points?.length || it.etapes?.length || it.interet || it.detail || it.blocks?.length);
                     return (
-                      <Item key={it.id} marker={mk(listMarker(b.style, 0, nums[i]), 0)} pink={pink} level={0} classic={plain}>
-                        <span className={more ? "font-bold" : ""}>
+                      <Item key={it.id} marker={mk(listMarker(b.style, 0, nums[i]), 0)} pink={pink} level={0} classic={plain} spaced={more && i > 0}>
+                        {more ? (
+                          // titre d'un élément développé : sous-titre (plus grand, couleur du style, filet dessous), comme le Word
+                          <p className="mb-[4pt] border-b pb-[1pt] text-[12pt] font-bold leading-snug" style={{ color: planTitle, borderColor: planRule }}>
+                            <Inline text={it.text} />
+                          </p>
+                        ) : (
                           <Inline text={it.text} />
-                        </span>
+                        )}
                         {it.description
                           ?.split(/\r?\n/)
                           .filter((l) => l.trim())
@@ -242,12 +250,12 @@ export function Preview({ meta, type, content, settings }: { meta: Meta; type: D
   );
 }
 
-function Item({ marker, pink, level, bold, classic, children }: { marker: string; pink: string; level: number; bold?: boolean; classic?: boolean; children: React.ReactNode }) {
+function Item({ marker, pink, level, bold, classic, spaced, children }: { marker: string; pink: string; level: number; bold?: boolean; classic?: boolean; spaced?: boolean; children: React.ReactNode }) {
   const isSquare = marker === "■";
   // classique : retrait Word (puce à 0,25 po, texte à 0,5 po + 0,5 po par niveau)
   const pad = classic ? (360 + level * 720) / 20 : (510 - 283 + level * 397) / 20;
   return (
-    <li className={`mb-[3pt] flex ${bold ? "font-bold" : ""}`} style={{ paddingLeft: `${pad}pt` }}>
+    <li className={`mb-[3pt] flex ${bold ? "font-bold" : ""} ${spaced ? "mt-[14pt]" : ""}`} style={{ paddingLeft: `${pad}pt` }}>
       <span className={`shrink-0 ${classic ? "w-[18pt] font-normal" : "pr-[4pt] font-bold"} ${isSquare ? "text-[7pt] leading-[2]" : ""}`} style={{ color: pink }}>
         {marker}
       </span>

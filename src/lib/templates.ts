@@ -24,8 +24,10 @@ export type FieldDef =
       style: ListStyle;
       /** Libellé du champ de définition / explication sous chaque élément (prosit retour). */
       detail?: string;
-      /** Chaque élément porte un statut validée / partielle / non validée (pistes du retour). */
+      /** Chaque élément porte un statut validée / partielle / non validée (pistes et AAV du retour). */
       status?: boolean;
+      /** Libellés du statut au masculin (« Validé », « Partiel »…) : AAV (acquis). */
+      statusMasc?: boolean;
       /** Contenu riche (paragraphes, images, tableaux) possible sous chaque élément. */
       rich?: boolean;
       /**
@@ -146,9 +148,17 @@ const RETOUR_TEST_FIELDS: FieldDef[] = [
   },
   { key: "verifications", label: "Vérifications complémentaires", kind: "list", heading: false, style: "bullet", placeholder: "Chronométrer chaque restauration…" },
 ];
+/** Retour : le plan d'action (ce qui a été étudié / réalisé) vient avant les pistes, tranchées à la fin. */
+function planBeforePistes(sections: SectionDef[]): SectionDef[] {
+  const out = [...sections];
+  const pistes = out.findIndex((s) => s.fields.some((f) => f.key === "pistes"));
+  const plan = out.findIndex((s) => s.fields.some((f) => f.key === "etude"));
+  if (pistes >= 0 && plan > pistes) out.splice(pistes, 0, ...out.splice(plan, 1));
+  return out;
+}
 
 /**
- * Prosit retour (qui sert aussi de CER) : mêmes rubriques que l'aller, chaque élément reçoit une
+ * Prosit retour (qui sert aussi de CER) : mêmes rubriques que l'aller (le plan d'action avant les pistes), chaque élément reçoit une
  * définition ou une explication et du contenu riche (images, tableaux), les pistes un statut coloré,
  * puis viennent la synthèse du cours, les questions du tuteur, les AAV et les sources
  * (d'après « Prosit Retour SI - 1.docx », « PrositRetourPBL1.docx » et « CER_1_Prosit_1.pdf »).
@@ -157,7 +167,7 @@ export const RETOUR_TEMPLATE: TemplateDef = {
   type: "retour",
   label: "Prosit retour",
   sections: [
-    ...ALLER_TEMPLATE.sections.map((s) => ({
+    ...planBeforePistes(ALLER_TEMPLATE.sections).map((s) => ({
       ...s,
       fields: [
         ...s.fields.map((f): FieldDef => (f.kind === "list" && RETOUR_LIST_EXTRAS[f.key] ? { ...f, ...RETOUR_LIST_EXTRAS[f.key] } : f)),
@@ -202,6 +212,7 @@ export const RETOUR_TEMPLATE: TemplateDef = {
           // s'il est acquis (vert), partiellement (orange) ou pas (rouge), choisi par l'étudiant
           status: true,
           noAi: true,
+          statusMasc: true,
           detail: "Commentaire",
           placeholder: "[3] Schématiser le SI avec un logiciel adapté",
         },
