@@ -27,6 +27,8 @@ Web app pour rédiger les **prosits aller / retour** du CESI et les exporter en 
   - **Rapport (Times)** : « *Boucle PBL 2 : thème* » en italique, « **Prosit retour :** » souligné, rubriques orange terminées par un point, sous-titres gras soulignés, puces « • », Times New Roman.
 - **Import intelligent** : le type (aller / retour) est lu dans le fichier. Le contenu est **fusionné** et jamais écrasé : champs vides remplis, éléments existants complétés, nouveaux éléments insérés à leur place. Un aller vide est reconstitué à partir d'un retour importé.
 - Navigation par rubriques : barre latérale avec l'état de chaque rubrique (remplie ou non), boutons précédent / suivant.
+- **Aperçu synchronisé** : quand tu fais défiler l'aperçu, le formulaire défile avec lui, à la même rubrique et à la même avancée dans la rubrique (`src/lib/scroll-sync.ts`). Le sens inverse passe par la navigation par rubriques.
+- **Aperçu en plein écran** : zoom à la molette avec **Ctrl + molette** (ou pincement du pavé tactile), centré sur le curseur ; **Ctrl +**, **Ctrl −** et **Ctrl 0** font la même chose au clavier. De 40 % à 300 %.
 - **Annuler / Rétablir** (Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y), import et réinitialisation compris.
 - **Mode Présentation** : une fenêtre à projeter, mise à jour en direct, qui surligne la rubrique en cours. Plein écran possible.
 - **Raccourcis clavier** (aide avec F1) :

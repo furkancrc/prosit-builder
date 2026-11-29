@@ -14,6 +14,7 @@ import { coerceContent, emptyContent, getTemplate, isContentEmpty, mergeAllerInt
 import { DOC_STYLES, toRoman, type DocStyle } from "@/lib/doc-model";
 import { textForTextField, textToListItems } from "@/lib/ai/insert";
 import { newItemId } from "@/lib/list-ops";
+import { mapScroll, type Anchor } from "@/lib/scroll-sync";
 import { toggleColorMode } from "@/lib/theme-client";
 import { AssistantPanel, type AssistantApi, type FocusField, type FocusSection } from "./AssistantPanel";
 import { AssistMenu } from "./AssistMenu";
@@ -351,6 +352,67 @@ ${add}` : add;
     const target = idx === 0 ? null : box.querySelector<HTMLElement>(`[data-preview-nav="${idx}"]`);
     const top = target ? target.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12 : 0;
     box.scrollTo({ top, behavior: "smooth" });
+  };
+
+  // ---------- défilement de l'aperçu → formulaire ----------
+  // Seul un défilement voulu par l'utilisateur (molette, doigt, barre de défilement) entraîne le formulaire :
+  // le défilement automatique (clic sur une rubrique, mise à jour de l'aperçu en tapant) ne le déplace pas.
+
+  const previewIntent = useRef(0);
+  const previewDragging = useRef(false);
+  const syncRaf = useRef(0);
+
+  const syncFormToPreview = useCallback(() => {
+    const box = previewRef.current;
+    if (!box || box.scrollHeight <= box.clientHeight) return; // aperçu non défilable (mobile)
+    const boxTop = box.getBoundingClientRect().top;
+    const from: Anchor[] = [{ nav: 0, top: 0 }]; // l'en-tête du document précède la première rubrique
+    for (const el of box.querySelectorAll<HTMLElement>("[data-preview-nav]")) {
+      const nav = Number(el.dataset.previewNav);
+      const top = el.getBoundingClientRect().top - boxTop + box.scrollTop;
+      if (!Number.isNaN(nav) && !from.some((a) => a.nav === nav)) from.push({ nav, top });
+    }
+    const to: Anchor[] = [];
+    let toEnd = 0;
+    sectionRefs.current.forEach((el, nav) => {
+      if (!el) return;
+      const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0; // même repère que « aller à la rubrique »
+      const rect = el.getBoundingClientRect();
+      to.push({ nav, top: rect.top + window.scrollY - margin });
+      toEnd = Math.max(toEnd, rect.bottom + window.scrollY - margin);
+    });
+    const atEnd = box.scrollTop >= box.scrollHeight - box.clientHeight - 2;
+    // 40 px : le bord haut de l'aperçu, sous son en-tête collé
+    const hit = mapScroll(from, box.scrollHeight, atEnd ? box.scrollHeight : box.scrollTop + 40, to, toEnd);
+    if (!hit) return;
+    window.scrollTo({ top: Math.max(0, hit.y), behavior: "auto" });
+    setActive(hit.nav);
+  }, []);
+
+  const onPreviewScroll = () => {
+    const now = Date.now();
+    if (now < navLock.current) return; // défilement lancé par un clic sur une rubrique
+    if (previewDragging.current) previewIntent.current = now;
+    else if (now - previewIntent.current > 1200) return; // pas un défilement de l'utilisateur
+    cancelAnimationFrame(syncRaf.current);
+    syncRaf.current = requestAnimationFrame(syncFormToPreview);
+  };
+
+  const markPreviewIntent = () => {
+    previewIntent.current = Date.now();
+  };
+
+  const startPreviewDrag = () => {
+    previewDragging.current = true;
+    markPreviewIntent();
+    window.addEventListener(
+      "pointerup",
+      () => {
+        previewDragging.current = false;
+        markPreviewIntent();
+      },
+      { once: true },
+    );
   };
 
   const goTo = useCallback(
@@ -797,7 +859,16 @@ ${add}` : add;
 
         {/* Aperçu */}
         <div className={`${mobileView === "form" ? "hidden lg:block" : ""}`}>
-          <div ref={previewRef} className="lg:sticky lg:top-[11.5rem] lg:max-h-[calc(100dvh-12.5rem)] lg:overflow-auto xl:top-[10.5rem] xl:max-h-[calc(100dvh-11.5rem)]">
+          <div
+            ref={previewRef}
+            onScroll={onPreviewScroll}
+            onWheel={markPreviewIntent}
+            onTouchStart={markPreviewIntent}
+            onTouchMove={markPreviewIntent}
+            onTouchEnd={markPreviewIntent}
+            onPointerDown={startPreviewDrag}
+            className="lg:sticky lg:top-[11.5rem] lg:max-h-[calc(100dvh-12.5rem)] lg:overflow-auto xl:top-[10.5rem] xl:max-h-[calc(100dvh-11.5rem)]"
+          >
             {/* en-tête collé en haut de la zone d'aperçu : le bouton Plein écran reste visible au défilement */}
             <div className="z-10 mb-2 flex items-center lg:sticky lg:top-0 gap-2 bg-[var(--bg)] py-1 text-xs text-muted">
               <p className="min-w-0 flex-1 truncate">
