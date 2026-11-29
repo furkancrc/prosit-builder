@@ -71,8 +71,18 @@ Ce qu'il fait :
 - Aucun saut de ligne ni `<w:br/>` dans le texte.
 - Le gras est réservé aux titres et aux libellés.
 - Hypothèse : puce surlignée en gras, puis la justification en paragraphe retrait 720.
-- Élément du plan : titre en puce, description retrait 720, points en vraies puces de niveau 1 avec libellé en gras, étapes en vraie numérotation décimale qui repart à 1 pour chaque élément, puis « **Intérêt :** ».
+- Élément du plan : titre en puce, description retrait 720, points en vraies puces de niveau 1 avec libellé en gras, tableau éventuel, étapes en vraie numérotation décimale qui repart à 1 pour chaque élément, puis « **Intérêt :** ».
 - Le PDF est produit à partir du même document.
+
+## Générer le retour
+
+Bouton **« Générer le retour »** sur l'onglet Retour. Sur la page Scenari du prosit : **Ctrl+A, Ctrl+C**, puis Ctrl+V dans la fenêtre. Perplexity part du prosit aller (mots clés, hypothèses, plan d'action) et le complète. Il écrit uniquement le contenu, en JSON validé ; la mise en page reste celle de l'export (style « Rapport (Times) » pour le rendu des prosits rendus en cours).
+
+- **Collage de la page** (`src/lib/prosit-page.ts`) : le menu et les exercices sont retirés. On garde l'**énoncé** (sous « Sujet »), les **AAV** (sous « Objectifs d'apprentissage », recopiés tels quels avec leur importance « [n] », jamais envoyés à l'IA) et les **sources** (bloc « Ressources pour les étudiants »).
+- **Sources en vrac** (`src/lib/sources.ts`, aussi dans l'assistant) : liens Markdown, URL nues avec leur libellé au-dessus, catégories Scenari, `?utm_…` retirés, doublons fusionnés (même page, même vidéo, faute de frappe dans un identifiant YouTube), « Chapitre 2 » rattaché à son lien, libellé trompeur signalé. Vidéos, pages privées et articles payants : seul le titre est utilisable.
+- **Pipeline** (`src/lib/ai/gen/`), un appel par section : relecture orthographique des textes du groupe (refusée si la similarité de Levenshtein tombe sous 0,85) et extraction de l'entreprise, définitions des mots clés et mots inconnus (+ 0 à 5 termes de l'énoncé), statut et justification des hypothèses, un appel par élément d'étude puis de réalisation (3 en parallèle), tests (Scénario | Action | Résultat attendu, puis vérifications). Recherche web limitée aux domaines des sources (`search_domain_filter`).
+- **Linter** (`src/lib/ai/gen/lint.ts`) : 3 à 5 points (étude), libellé de 5 mots au plus, 3 à 10 étapes (réalisation), tableau de 2 à 5 colonnes et 8 lignes au plus sans ligne incomplète, aucune commande PowerShell / CMD, backtick, variable `$x`, invite `PS C:\>` ni chemin de registre, pas de markdown ni de symbole ✔ ◐ ✘. Les citations `[1]` sont retirées sans relance. En cas d'erreur : **une seule relance**, puis correction automatique et une ligne dans **« Points à vérifier »**.
+- Un élément retouché à la main n'est jamais écrasé (empreinte `genHash`), sauf avec **Forcer**. Toute la génération s'annule en un seul Ctrl+Z.
 
 ## Développement local
 
@@ -108,7 +118,7 @@ Sauvegarde : `docker compose cp prosit-builder:/data/prosit.db ./prosit-backup.d
 | `DATA_DIR` | non | Dossier de la base SQLite (`/data` dans l'image) |
 | `SOFFICE_PATH` | non | Chemin de LibreOffice s'il n'est pas dans le `PATH` |
 | `PERPLEXITY_API_KEY` | non | Clé de l'API Perplexity pour l'assistant de rédaction |
-| `PERPLEXITY_MODEL` | non | Modèle de l'Agent API Perplexity (défaut `perplexity/sonar`) |
+| `PERPLEXITY_MODEL` | non | Modèle Perplexity (défaut `perplexity/sonar`), utilisé par l'assistant et par « Générer le retour » |
 | `COOKIE_SECURE` | non | `false` pour accepter le cookie en HTTP simple (test sans HTTPS) |
 
 ## Déployer sur Coolify

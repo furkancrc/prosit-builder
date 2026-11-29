@@ -15,6 +15,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useRef, useState } from "react";
 import { listMarker, numberItems } from "@/lib/doc-model";
 import { moveItem, moveSibling, newItemId, shiftLevel } from "@/lib/list-ops";
+import { isManual } from "@/lib/ai/gen/item";
 import { MAX_LEVEL, STATUS_META, normalizeList, type ListItem, type PisteStatus } from "@/lib/schema";
 import type { ListStyle } from "@/lib/templates";
 import { IconDown, IconGrip, IconIndent, IconOutdent, IconPlus, IconTrash, IconUp } from "./icons";
@@ -38,9 +39,11 @@ interface Props {
   onAssist?: (item: ListItem, action: AssistAction) => void;
   /** Plan d'action : description, points, étapes et intérêt structurés sous chaque élément. */
   plan?: boolean;
+  /** Colonnes supplémentaires du tableau (ex. « Résultat attendu » des tests). */
+  extraCols?: string[];
 }
 
-export function ListEditor({ items, style, onChange, placeholder, label, detailLabel, withStatus, rich, onAssist, plan }: Props) {
+export function ListEditor({ items, style, onChange, placeholder, label, detailLabel, withStatus, rich, onAssist, plan, extraCols }: Props) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const numbers = numberItems(items);
@@ -120,6 +123,7 @@ export function ListEditor({ items, style, onChange, placeholder, label, detailL
                 detailLabel={detailLabel}
                 withStatus={withStatus}
                 rich={rich}
+                extraCols={extraCols}
                 plan={plan}
                 onKeyDown={(e) => onKeyDown(e, i)}
                 canIndent={i > 0 && it.level < MAX_LEVEL && it.level <= items[i - 1].level}
@@ -152,6 +156,7 @@ interface RowProps {
   withStatus?: boolean;
   rich?: boolean;
   plan?: boolean;
+  extraCols?: string[];
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   canIndent: boolean;
   canOutdent: boolean;
@@ -256,6 +261,9 @@ function Row(p: RowProps) {
       </div>
       {(p.withStatus || p.detailLabel || p.rich || p.plan) && (
         <div className="ml-[3.25rem] mt-1 space-y-1 border-l-2 border-line pl-2">
+          {p.item.genHash && (
+            <p className="text-[0.7rem] text-muted">{isManual(p.item) ? "Modifié à la main : « Générer le retour » ne l’écrase pas" : "Généré par l’IA"}</p>
+          )}
           {p.withStatus && <StatusPicker value={p.item.status} onChange={(status) => p.onPatch({ status })} />}
           {p.plan && <PlanFields item={p.item} onPatch={p.onPatch} />}
           {p.detailLabel && !p.plan && (
@@ -266,6 +274,20 @@ function Row(p: RowProps) {
               onChange={(detail) => p.onPatch({ detail })}
             />
           )}
+          {p.extraCols?.map((col, ci) => (
+            <AutoTextarea
+              key={col}
+              value={p.item.cells?.[ci] ?? ""}
+              placeholder={col + "…"}
+              aria-label={col + " de « " + (p.item.text || "élément") + " »"}
+              onChange={(v) => {
+                const cells = [...(p.item.cells ?? [])];
+                while (cells.length < ci) cells.push("");
+                cells[ci] = v;
+                p.onPatch({ cells });
+              }}
+            />
+          ))}
           {p.rich && <RichBlocks blocks={p.item.blocks ?? []} onChange={(blocks) => p.onPatch({ blocks })} />}
           {pasting && <p className="text-xs text-muted">Envoi de l’image collée…</p>}
         </div>

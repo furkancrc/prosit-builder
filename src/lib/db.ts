@@ -6,11 +6,14 @@ import { randomUUID } from "node:crypto";
 import {
   ContentSchema,
   DEFAULT_SETTINGS,
+  GenerationInfoSchema,
   HelpLinksSchema,
   MetaPatchSchema,
   SettingsSchema,
   type Content,
   type DocType,
+  type GenerationInfo,
+  type HelpLink,
   type Meta,
   type MetaPatch,
   type Settings,
@@ -109,6 +112,14 @@ function migrate(db: Database.Database) {
     `);
     seedDossiers(db);
   }
+  if (version < 6) {
+    // Génération du retour : énoncé collé par l'étudiant et métadonnées (sources citées, points à vérifier).
+    db.exec(`
+      ALTER TABLE prosits ADD COLUMN enonce TEXT NOT NULL DEFAULT '';
+      ALTER TABLE prosits ADD COLUMN generation TEXT NOT NULL DEFAULT '{}';
+      PRAGMA user_version = 6;
+    `);
+  }
 }
 
 /** Années FISA A3 à A5, et les blocs de formation de l'A3 (calendrier 2026-27). */
@@ -168,7 +179,7 @@ export function saveSettings(s: Settings): Settings {
 export interface PrositRow extends Meta {
   id: string;
   /** Liens d'aide donnés par l'école, passés en contexte à l'assistant IA (non exportés). */
-  liensAide: string[];
+  liensAide: HelpLink[];
   /** Matière (bloc de formation) qui range le prosit ; null = non classé. */
   matiereId: string | null;
   createdAt: string;
@@ -202,7 +213,7 @@ export function getProsit(id: string): PrositRow | undefined {
   return r && rowToProsit(r);
 }
 
-export function setHelpLinks(id: string, links: string[]): string[] | undefined {
+export function setHelpLinks(id: string, links: unknown[]): HelpLink[] | undefined {
   const clean = HelpLinksSchema.parse(links);
   const changes = db().prepare("UPDATE prosits SET liens_aide = ? WHERE id = ?").run(JSON.stringify(clean), id).changes;
   return changes ? clean : undefined;
@@ -311,6 +322,26 @@ export function updateDocument(id: string, patch: { content?: Content; metaOverr
   });
   tx();
   return getDocument(id);
+}
+
+// ---------- Génération du retour ----------
+
+export function getEnonce(id: string): string {
+  return (db().prepare("SELECT enonce FROM prosits WHERE id = ?").get(id) as { enonce: string } | undefined)?.enonce ?? "";
+}
+
+export function setEnonce(id: string, enonce: string): boolean {
+  return db().prepare("UPDATE prosits SET enonce = ? WHERE id = ?").run(enonce.slice(0, 60000), id).changes > 0;
+}
+
+export function getGeneration(id: string): GenerationInfo {
+  const raw = (db().prepare("SELECT generation FROM prosits WHERE id = ?").get(id) as { generation: string } | undefined)?.generation ?? "{}";
+  const parsed = GenerationInfoSchema.safeParse(JSON.parse(raw || "{}"));
+  return parsed.success ? parsed.data : { aVerifier: [], citations: [] };
+}
+
+export function setGeneration(id: string, info: GenerationInfo): void {
+  db().prepare("UPDATE prosits SET generation = ? WHERE id = ?").run(JSON.stringify(GenerationInfoSchema.parse(info)), id);
 }
 
 // ---------- Dossiers : années et matières ----------

@@ -1,0 +1,226 @@
+import { describe, expect, it } from "vitest";
+import { autoFix, lintElement, type GenElement } from "@/lib/ai/gen/lint";
+import { acceptCorrection, extractJson, fixAccentedCaps, fixSpaces, jaccard, levenshteinRatio, polish, withPartialPrefix } from "@/lib/ai/gen/text";
+import { isManual, stamp } from "@/lib/ai/gen/item";
+import { runGeneration, type GenEvent, type ModelCaller } from "@/lib/ai/gen/pipeline";
+import type { Content, ListItem, Meta } from "@/lib/schema";
+
+const good: GenElement = {
+  description: "Une sauvegarde est une copie des données conservée à part de la production.",
+  points: [
+    { label: "Complète", text: "copie toutes les données à chaque fois." },
+    { label: "Incrémentielle", text: "copie ce qui a changé depuis la dernière sauvegarde." },
+    { label: "Différentielle", text: "copie ce qui a changé depuis la dernière complète." },
+  ],
+  interet: "NeoLink sauvegarde chaque nuit sans saturer le stockage.",
+};
+
+describe("linter", () => {
+  it("accepte un élément d'étude correct", () => {
+    expect(lintElement(good, "etude")).toEqual([]);
+  });
+
+  it("refuse une étape contenant New-SmbShare et la supprime à la correction", () => {
+    const el: GenElement = {
+      description: "Créer le partage.",
+      etapes: ["Ouvrir le Gestionnaire de serveur > Outils.", "Exécuter New-SmbShare -Name Compta -Path D:\\Compta.", "Vérifier les droits NTFS.", "Tester l'accès."],
+    };
+    expect(lintElement(el, "realisation").some((e) => e.includes("cmdlet PowerShell"))).toBe(true);
+    const { el: fixed, notes } = autoFix(el, "realisation");
+    expect(fixed.etapes).toHaveLength(3);
+    expect(fixed.etapes!.join(" ")).not.toContain("New-SmbShare");
+    expect(notes.join(" ")).toContain("commande");
+  });
+
+  it("refuse les commandes CMD, backticks, variables et invites", () => {
+    for (const s of ["Lancer robocopy D:\\ E:\\", "Taper `gpupdate`", "Utiliser $share", "PS C:\\> dir", "net share Compta=D:\\Compta"]) {
+      expect(lintElement({ description: "x", etapes: [s, "a", "b"] }, "realisation").length, s).toBeGreaterThan(0);
+    }
+  });
+
+  it("refuse le **gras** markdown, les références [2] et les symboles de statut", () => {
+    expect(lintElement({ ...good, description: "Une **sauvegarde** est utile [2]." }, "etude")).toEqual(
+      expect.arrayContaining([expect.stringContaining("gras markdown"), expect.stringContaining("référence [n]")]),
+    );
+    expect(lintElement({ ...good, interet: "✔ utile" }, "etude").some((e) => e.includes("symbole"))).toBe(true);
+  });
+
+  it("refuse 7 points et les ramène à 5", () => {
+    const el = { ...good, points: Array.from({ length: 7 }, (_, i) => ({ label: `Point ${i}`, text: `texte différent numéro ${i} ${"abcdefg"[i]}` })) };
+    expect(lintElement(el, "etude")).toContain("7 points (3 à 5 attendus)");
+    expect(autoFix(el, "etude").el.points).toHaveLength(5);
+  });
+
+  it("refuse un tableau à lignes incomplètes et le complète", () => {
+    const el = { ...good, tableau: { entetes: ["Type", "Copie", "Restauration"], lignes: [["Complète", "Tout"], ["Incrémentielle", "Changements", "Longue"]] } };
+    expect(lintElement(el, "etude")).toContain("tableau : la ligne 1 a 2 cellules au lieu de 3");
+    expect(autoFix(el, "etude").el.tableau!.lignes[0]).toEqual(["Complète", "Tout", ""]);
+  });
+
+  it("refuse un libellé de plus de 5 mots", () => {
+    const el = { ...good, points: [{ label: "un deux trois quatre cinq six", text: "x" }, ...good.points!.slice(1)] };
+    expect(lintElement(el, "etude").some((e) => e.includes("libellé de 6 mots"))).toBe(true);
+  });
+});
+
+describe("formateur", () => {
+  it("ajoute « C'est partiellement vrai : » aux hypothèses partielles", () => {
+    expect(withPartialPrefix("Le cloud apporte la copie hors site.")).toBe("C'est partiellement vrai : le cloud apporte la copie hors site.");
+    expect(withPartialPrefix("C'est partiellement vrai, le cloud aide.")).toBe("C'est partiellement vrai : le cloud aide.");
+  });
+
+  it("met les majuscules accentuées en début de phrase", () => {
+    expect(fixAccentedCaps("Etude des sauvegardes. A cause de la panne, Etat du système.")).toBe("Étude des sauvegardes. À cause de la panne, Etat du système.");
+    expect(fixAccentedCaps("Etat du système")).toBe("État du système");
+    expect(fixAccentedCaps("A3 FISA")).toBe("A3 FISA");
+  });
+
+  it("corrige les espaces sans toucher aux URL ni aux heures", () => {
+    expect(fixSpaces("Intérêt: la  sauvegarde ; le PRA?")).toBe("Intérêt : la sauvegarde ; le PRA ?");
+    expect(fixSpaces("voir https://cyber.gouv.fr à 12:30")).toBe("voir https://cyber.gouv.fr à 12:30");
+  });
+
+  it("nettoie le texte généré (gras, citations, symboles)", () => {
+    expect(polish("**Le NAS** stocke les sauvegardes [1][web:2] ✔")).toBe("Le NAS stocke les sauvegardes");
+  });
+
+  it("dédoublonne avec Jaccard et garde l'original si la correction change trop le texte", () => {
+    expect(jaccard("Faire des sauvegardes sur un cloud", "faire des sauvegardes sur le cloud")).toBeGreaterThan(0.6);
+    expect(acceptCorrection("Neolink se rend compte que certains serveurs de fichier sont inaccessibles", "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles")).toEqual({
+      text: "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles",
+      rejected: false,
+    });
+    expect(acceptCorrection("Temps", "Le temps manque pour tout faire")).toEqual({ text: "Temps", rejected: true });
+    expect(levenshteinRatio("abc", "abc")).toBe(1);
+  });
+
+  it("lit le JSON même entouré d'un <think> ou d'un bloc ```json", () => {
+    expect(extractJson('<think>je réfléchis</think>```json\n{"a":1}\n```')).toEqual({ a: 1 });
+  });
+});
+
+describe("élément modifié à la main", () => {
+  it("détecte une modification après génération", () => {
+    const gen = stamp({ id: "1", text: "x", level: 0, detail: "généré" });
+    expect(isManual(gen)).toBe(false);
+    expect(isManual({ ...gen, detail: "modifié" })).toBe(true);
+    expect(isManual({ id: "2", text: "x", level: 0 })).toBe(false);
+    expect(isManual({ id: "3", text: "x", level: 0, detail: "écrit à la main" })).toBe(true);
+  });
+});
+
+// ---------- pipeline avec un faux modèle ----------
+
+const meta: Meta = { nom: "Prosit 4", theme: "S.I - Sécurité", numero: "4", bloc: "", date: "2026-11-27", auteur: "", groupe: "FISA A3", lien: "" };
+const li = (id: string, text: string, extra: Partial<ListItem> = {}): ListItem => ({ id, text, level: 0, ...extra });
+const aller: Content = {
+  motsCles: [li("k1", "NAS"), li("k2", "RPO/RTO")],
+  contexte: "Neolink se rend compte que certains serveurs de fichier sont inaccessibles.",
+  probleme: "Comment protéger les données ?",
+  contraintes: [li("c1", "Temps")],
+  livrables: [li("l1", "Plan de sauvegarde")],
+  generalisation: "Sauvegarde et continuité des données.",
+  pistes: [li("p1", "Faire des sauvegardes sur un cloud permet d'éviter les problèmes."), li("p2", "La redondance est un élément clé du PCA.")],
+  etude: [li("e1", "Comprendre la stratégie 3-2-1")],
+  realisation: [li("r1", "Comprendre l'origine de la panne")],
+};
+
+function fakeModel(overrides: Partial<Record<string, unknown[]>> = {}): { call: ModelCaller; calls: string[] } {
+  const calls: string[] = [];
+  const queues: Record<string, unknown[]> = { ...overrides } as Record<string, unknown[]>;
+  const defaults: Record<string, unknown> = {
+    relecture: {
+      entreprise: "NeoLink",
+      services: ["Bureau d'Études", "Comptabilité"],
+      textes: [{ id: "contexte", texte: "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles." }],
+    },
+    definitions: {
+      definitions: [
+        { id: "motsCles:k1", definition: "Network Attached Storage : stockage relié au réseau." },
+        { id: "motsCles:k2", definition: "Objectifs de perte et de durée d'interruption maximales." },
+      ],
+      ajouts: [{ terme: "Panne matérielle", definition: "Défaillance d'un composant physique." }, { terme: "nas", definition: "doublon" }],
+      aVerifier: [],
+    },
+    hypotheses: {
+      hypotheses: [
+        { index: 0, statut: "partielle", justification: "Le cloud apporte la copie hors site [1]." },
+        { index: 1, statut: "validee", justification: "Le PCA repose sur des éléments doublés." },
+      ],
+      aVerifier: [],
+    },
+    etude: { description: good.description, points: good.points!.map((p) => ({ label: p.label, texte: p.text })), interet: good.interet, aVerifier: [] },
+    realisation: { description: "On établit ce qui est tombé.", etapes: ["Consulter les journaux (Observateur d'événements > Journaux Windows > Système).", "Lister les partages.", "Consigner l'incident."], aVerifier: ["Vérifier le modèle du NAS."] },
+    tests: {
+      intro: "Pour valider la solution, on réalise les tests suivants.",
+      lignes: Array.from({ length: 5 }, (_, i) => ({ scenario: `Scénario ${i} ${"abcde"[i]}`, action: `Action ${"vwxyz"[i]}`, resultat: "OK" })),
+      verifications: ["Chronométrer la restauration.", "Relire les rapports."],
+      aVerifier: [],
+    },
+  };
+  const call: ModelCaller = async (key) => {
+    calls.push(key);
+    const q = queues[key];
+    const json = q?.length ? q.shift() : defaults[key];
+    return { json, sources: [{ url: "https://learn.microsoft.com/x", title: "X" }] };
+  };
+  return { call, calls };
+}
+
+async function run(retour: Content = {}, opts: { force?: boolean; overrides?: Partial<Record<string, unknown[]>> } = {}) {
+  const { call, calls } = fakeModel(opts.overrides);
+  const events: GenEvent[] = [];
+  const info = await runGeneration(
+    { meta, aller, retour, enonce: "NeoLink, PME…", links: [], sections: ["relecture", "definitions", "hypotheses", "etudes", "realisations", "tests"], force: opts.force },
+    call,
+    (e) => events.push(e),
+  );
+  const fields: Record<string, Content[string]> = {};
+  for (const e of events) if (e.t === "field") fields[e.key] = e.value;
+  return { info, events, fields, calls };
+}
+
+describe("runGeneration", () => {
+  it("remplit toutes les sections sans toucher au sens des textes du groupe", async () => {
+    const { fields, info, calls } = await run();
+    expect(calls).toEqual(["relecture", "definitions", "hypotheses", "etude", "realisation", "tests"]);
+    expect(fields.contexte).toBe("NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles.");
+    const mots = fields.motsCles as ListItem[];
+    expect(mots.map((m) => m.text)).toEqual(["NAS", "RPO/RTO", "Panne matérielle"]); // doublon « nas » ignoré
+    const pistes = fields.pistes as ListItem[];
+    expect(pistes[0]).toMatchObject({ status: "partial", detail: "C'est partiellement vrai : le cloud apporte la copie hors site." });
+    expect(pistes[1].status).toBe("valid");
+    const etude = (fields.etude as ListItem[])[0];
+    expect(etude.points).toHaveLength(3);
+    expect(etude.interet).toBe(good.interet);
+    expect((fields.realisation as ListItem[])[0].etapes).toHaveLength(3);
+    expect(etude.description).toBe(good.description);
+    expect(etude.points![0]).toEqual({ label: "Complète", texte: "copie toutes les données à chaque fois." });
+    expect(fields.tests as ListItem[]).toHaveLength(5);
+    expect((fields.tests as ListItem[])[0].cells).toEqual(["OK"]);
+    expect(info.aVerifier).toContain("Réalisation « Comprendre l'origine de la panne » : Vérifier le modèle du NAS.");
+    expect(info.citations.length).toBeGreaterThan(0);
+  });
+
+  it("relance une seule fois puis corrige automatiquement", async () => {
+    const bad = { description: "Créer le partage.", etapes: ["New-SmbShare -Name X", "Ouvrir la console.", "Vérifier.", "Tester."], aVerifier: [] };
+    const { fields, info, calls } = await run({}, { overrides: { realisation: [bad, bad] } });
+    expect(calls.filter((c) => c === "realisation")).toHaveLength(2);
+    expect((fields.realisation as ListItem[])[0].etapes).toEqual(["Ouvrir la console.", "Vérifier.", "Tester."]);
+    expect(info.aVerifier.some((a) => a.includes("corrigé automatiquement après relance"))).toBe(true);
+  });
+
+  it("n'écrase pas un élément modifié à la main, sauf si on force", async () => {
+    const retour: Content = { ...aller, etude: [li("e1", "Comprendre la stratégie 3-2-1", { description: "Mon texte à moi." })] };
+    const { fields, events } = await run(retour);
+    expect(fields.etude).toBeUndefined();
+    expect(events.some((e) => e.t === "step" && e.id === "etude:e1" && e.state === "skipped")).toBe(true);
+    const forced = await run(retour, { force: true });
+    expect((forced.fields.etude as ListItem[])[0].description).toBe(good.description);
+  });
+
+  it("ne renvoie jamais les AAV", async () => {
+    const { fields } = await run({ objectifs: [li("a1", "Différencier les types de sauvegarde")] });
+    expect(fields.objectifs).toBeUndefined();
+  });
+});

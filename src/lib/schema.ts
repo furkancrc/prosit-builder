@@ -48,6 +48,13 @@ export const ListItemSchema = z.object({
   etapes: z.array(z.string().max(2000)).max(60).optional(),
   /** Phrase de conclusion, rendue « Intérêt : … ». */
   interet: z.string().max(2000).optional(),
+  /** Colonnes supplémentaires quand la liste est rendue en tableau (ex. « Résultat attendu » des tests). */
+  cells: z.array(z.string().max(2000)).max(6).optional(),
+  /**
+   * Empreinte du contenu écrit par « Générer le retour ». Si le contenu actuel ne correspond plus,
+   * l'élément a été modifié à la main et une nouvelle génération ne l'écrase pas (sauf « Forcer »).
+   */
+  genHash: z.string().max(64).optional(),
 });
 export type ListItem = z.infer<typeof ListItemSchema>;
 
@@ -97,8 +104,19 @@ export const MatiereSchema = z.object({
   fin: isoDate.optional(),
 });
 
-/** Liens d'aide d'un prosit (cours, ressources Moodle…) lus par l'assistant IA. */
-export const HelpLinksSchema = z.array(z.string().trim().url().max(1000).regex(/^https?:\/\//i, "Lien http(s) attendu")).max(15);
+/** Liens d'aide d'un prosit (cours, ressources Moodle…) lus par l'assistant IA : URL, titre, catégorie. */
+export { HelpLinksSchema, type HelpLink } from "./sources";
+
+/** Métadonnées de la dernière génération du retour (jamais exportées dans le document). */
+export const GenerationInfoSchema = z.object({
+  at: z.string().max(40).optional(),
+  model: z.string().max(100).optional(),
+  /** Points signalés par l'IA ou par les contrôles automatiques, à relire avant de rendre le prosit. */
+  aVerifier: z.array(z.string().max(1000)).max(300).default([]),
+  /** Pages consultées par la recherche web, par section. */
+  citations: z.array(z.object({ url: z.string().max(1000), title: z.string().max(300), section: z.string().max(200).optional() })).max(400).default([]),
+});
+export type GenerationInfo = z.infer<typeof GenerationInfoSchema>;
 export type MetaPatch = z.infer<typeof MetaPatchSchema>;
 
 export const DOC_FONTS = ["Arial", "Calibri", "Times New Roman", "Cambria", "Courier New"] as const;

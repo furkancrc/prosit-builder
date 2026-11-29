@@ -8,7 +8,7 @@ import { api, saveApi } from "@/lib/client-api";
 import { buildFilename } from "@/lib/filename";
 import { effectiveMeta, prositTitle } from "@/lib/meta";
 import { channelName, type PresentationMessage } from "@/lib/presentation";
-import type { Content, DocType, ListItem, Meta, MetaPatch, Settings } from "@/lib/schema";
+import type { Content, DocType, GenerationInfo, HelpLink, ListItem, Meta, MetaPatch, Settings } from "@/lib/schema";
 import { formatProsit, countChanges } from "@/lib/format";
 import { coerceContent, emptyContent, getTemplate, isContentEmpty, mergeAllerIntoRetour, mergeImported, retourToAller, sectionNumbers, type FieldDef, type ImportMergeStats } from "@/lib/templates";
 import { DOC_STYLES, toRoman, type DocStyle } from "@/lib/doc-model";
@@ -20,6 +20,7 @@ import { AssistMenu } from "./AssistMenu";
 import { buildTargetPrompt, writeLabel, type AssistAction, type AssistTarget } from "@/lib/ai/targets";
 import { genKindFor, type StructuredPatch } from "@/lib/ai/structured";
 import { DownloadDialog } from "./DownloadDialog";
+import { GenerateDialog, type GenRequest } from "./GenerateDialog";
 import { HelpDialog, SECTION_KEYS } from "./HelpDialog";
 import { ListEditor } from "./ListEditor";
 import { MetaForm } from "./MetaForm";
@@ -90,6 +91,11 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   const [helpOpen, setHelpOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [links, setLinks] = useState<HelpLink[]>(initialProsit.liensAide);
+  const [genRequest, setGenRequest] = useState<GenRequest | null>(null);
+  const [generation, setGeneration] = useState<GenerationInfo | null>(null);
+  const [checksOpen, setChecksOpen] = useState(true);
+  const genGroup = useRef<string | null>(null);
   const [active, setActive] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
@@ -303,6 +309,37 @@ ${add}` : add;
     }
     setDoc(tab, { content: formatField(tab, { ...history.get().docs[tab].content, [field.key]: value }, field.key) });
     setNotice(`Proposition de l’assistant ${mode === "append" ? "ajoutée à" : "mise à la place de"} « ${field.label} » (Ctrl+Z pour annuler).`);
+  };
+
+  // ---------- « Générer le retour » (Perplexity, section par section) ----------
+
+  useEffect(() => {
+    api<{ generation: GenerationInfo }>(`/api/prosits/${prositId}/generer`)
+      .then((r) => setGeneration(r.generation))
+      .catch(() => undefined);
+  }, [prositId]);
+
+  /** Champ du retour écrit par la génération : un seul Ctrl+Z annule toute la génération. */
+  const applyGenField = (key: string, value: Content[string]) =>
+    update((s) => ({ ...s, docs: { ...s.docs, retour: { ...s.docs.retour, content: { ...s.docs.retour.content, [key]: value } } } }), genGroup.current ?? undefined);
+
+  /** AAV lus sur la page du prosit : recopiés tels quels (jamais envoyés à l'IA). */
+  const setAav = (lines: string[]) => {
+    const current = history.get().docs.retour.content;
+    const prev = Array.isArray(current.objectifs) ? (current.objectifs as ListItem[]) : [];
+    const items = lines.map((text, i) => ({ ...(prev[i]?.text === text ? prev[i] : { id: newItemId() }), text, level: 0 }));
+    applyGenField("objectifs", items);
+  };
+
+  const removeCheck = async (i: number) => {
+    if (!generation) return;
+    const aVerifier = generation.aVerifier.filter((_, k) => k !== i);
+    setGeneration({ ...generation, aVerifier });
+    try {
+      await api(`/api/prosits/${prositId}/generer`, { method: "PUT", body: JSON.stringify({ aVerifier }) });
+    } catch (e) {
+      setNotice(`Impossible d’enregistrer : ${(e as Error).message}`);
+    }
   };
 
   // ---------- navigation entre rubriques ----------
@@ -685,7 +722,36 @@ ${add}` : add;
               >
                 Reprendre depuis l’aller{merged.added > 0 ? ` (${merged.added})` : ""}
               </button>
+              <button
+                className="btn btn-primary text-xs"
+                onClick={() => setGenRequest({})}
+                title="Coller la page Scenari du prosit : Perplexity complète l’aller (définitions, hypothèses, plan d’action, tests)"
+              >
+                <IconSparkle /> Générer le retour
+              </button>
             </div>
+          )}
+
+          {tab === "retour" && generation && generation.aVerifier.length > 0 && (
+            <section className="rounded-sm border border-amber-500/50 bg-amber-500/5 px-4 py-3 text-sm" aria-label="Points à vérifier">
+              <button className="flex w-full items-center gap-2 text-left" onClick={() => setChecksOpen((o) => !o)} aria-expanded={checksOpen}>
+                <span className="font-semibold">Points à vérifier ({generation.aVerifier.length})</span>
+                <span className="text-xs text-muted">signalés par l’IA ou par les contrôles automatiques</span>
+                <IconChevron className={`ml-auto shrink-0 transition-transform ${checksOpen ? "rotate-180" : ""}`} />
+              </button>
+              {checksOpen && (
+                <ul className="mt-2 space-y-1">
+                  {generation.aVerifier.map((a, i) => (
+                    <li key={`${i}:${a}`} className="flex items-start gap-2 text-xs">
+                      <span className="min-w-0 flex-1">{a}</span>
+                      <button className="shrink-0 text-muted hover:text-ink" onClick={() => removeCheck(i)} title="Marquer comme vérifié" aria-label="Marquer comme vérifié">
+                        ✓
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
 
           {template.sections.map((s, si) => {
@@ -764,12 +830,34 @@ ${add}` : add;
         onClose={() => setAssistantOpen(false)}
         prositId={prositId}
         tab={tab}
-        initialLinks={initialProsit.liensAide}
+        links={links}
+        onLinksChange={setLinks}
         focus={focus}
         beforeAsk={flush}
         onInsert={insertFromAssistant}
         onApply={applyToTarget}
         apiRef={assistantApi}
+      />
+
+      <GenerateDialog
+        open={!!genRequest}
+        request={genRequest}
+        onClose={() => setGenRequest(null)}
+        prositId={prositId}
+        links={links}
+        onLinksChange={setLinks}
+        aav={Array.isArray(docs.retour.content.objectifs) ? (docs.retour.content.objectifs as ListItem[]) : []}
+        onAav={setAav}
+        beforeRun={flush}
+        onRunState={(running) => {
+          genGroup.current = running ? `gen:${Date.now()}` : null;
+        }}
+        onField={applyGenField}
+        onDone={(g) => {
+          setGeneration(g);
+          setChecksOpen(true);
+          setNotice("Retour généré : relis-le et traite les points à vérifier (Ctrl+Z annule toute la génération).");
+        }}
       />
 
       {download && (
@@ -822,6 +910,7 @@ function FieldEditor({
           withStatus={field.status}
           rich={field.rich}
           plan={field.plan}
+          extraCols={field.asTable && field.asTable.length > 2 ? field.asTable.slice(2) : undefined}
           onAssist={(item, action) =>
             onAssist(
               {

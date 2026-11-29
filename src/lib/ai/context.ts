@@ -18,7 +18,7 @@ export async function prositContext(prositId: string, type: DocType, focus?: str
     const d = docs.find((x) => x.type === t);
     return d ? docToText(effectiveMeta(base, t, t === "retour" ? d.metaOverrides : null), t, d.content) : "";
   };
-  const links = await Promise.all(prosit.liensAide.map(fetchLink));
+  const links = await Promise.all(prosit.liensAide.map((l) => fetchLink(l.url)));
   const context = buildContext({ type, docText: textOf(type), allerText: type === "retour" ? textOf("aller") : undefined, focus, links });
   return { context, links };
 }

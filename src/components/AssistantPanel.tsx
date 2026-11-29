@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useImperativeHandle, useRef, useState, type RefObject } from "react";
-import { api } from "@/lib/client-api";
+import { api, saveHelpLinks } from "@/lib/client-api";
+import { mergeLinks, parseBulkSources, type HelpLink } from "@/lib/sources";
 import { extractInsertable, INSERT_FENCE } from "@/lib/ai/insert";
 import { targetPatch, type AssistTarget } from "@/lib/ai/targets";
 import { patchToMarkdown, type StructuredPatch } from "@/lib/ai/structured";
@@ -57,7 +58,9 @@ interface Props {
   onClose: () => void;
   prositId: string;
   tab: DocType;
-  initialLinks: string[];
+  /** Liens d'aide du prosit (partagés avec la génération du retour). */
+  links: HelpLink[];
+  onLinksChange: (links: HelpLink[]) => void;
   focus: FocusSection | null;
   /** Enregistre les modifications en attente avant que le serveur relise le prosit. */
   beforeAsk: () => Promise<void>;
@@ -70,13 +73,12 @@ interface Props {
  * Assistant de rédaction (Perplexity). Rien n'est envoyé tant que l'étudiant ne pose pas de question
  * ou ne clique pas sur une action ; le document entier et les liens d'aide sont joints à chaque demande.
  */
-export function AssistantPanel({ open, onClose, prositId, tab, initialLinks, focus, beforeAsk, onInsert, onApply, apiRef }: Props) {
+export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksChange, focus, beforeAsk, onInsert, onApply, apiRef }: Props) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [links, setLinks] = useState<string[]>(initialLinks);
   const [linkInput, setLinkInput] = useState("");
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkStatus, setLinkStatus] = useState<Record<string, LinkStatus>>({});
-  const [showLinks, setShowLinks] = useState(initialLinks.length === 0);
+  const [showLinks, setShowLinks] = useState(links.length === 0);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -102,11 +104,10 @@ export function AssistantPanel({ open, onClose, prositId, tab, initialLinks, foc
 
   // ---------- liens d'aide ----------
 
-  async function saveLinks(next: string[]) {
+  async function saveLinks(next: HelpLink[]) {
     setLinkError(null);
     try {
-      const r = await api<{ links: string[] }>(`/api/prosits/${prositId}/liens`, { method: "PUT", body: JSON.stringify({ links: next }) });
-      setLinks(r.links);
+      onLinksChange(await saveHelpLinks(prositId, next));
       return true;
     } catch (e) {
       setLinkError((e as Error).message);
@@ -114,15 +115,11 @@ export function AssistantPanel({ open, onClose, prositId, tab, initialLinks, foc
     }
   }
 
+  /** Liens collés en vrac (Markdown, URL nues, titres de catégorie) : découpés en sources distinctes. */
   async function addLinks() {
-    const urls = linkInput
-      .split(/\s+/)
-      .map((u) => u.trim())
-      .filter(Boolean);
-    if (!urls.length) return;
-    const bad = urls.find((u) => !/^https?:\/\/\S+\.\S+/i.test(u));
-    if (bad) return setLinkError(`Lien invalide : ${bad}`);
-    if (await saveLinks([...links, ...urls.filter((u) => !links.includes(u))])) setLinkInput("");
+    const { sources } = parseBulkSources(linkInput);
+    if (!sources.length) return setLinkError("Aucun lien http(s) trouvé.");
+    if (await saveLinks(mergeLinks(links, sources))) setLinkInput("");
   }
 
   // ---------- discussion ----------
@@ -277,7 +274,7 @@ export function AssistantPanel({ open, onClose, prositId, tab, initialLinks, foc
         {showLinks && (
           <div className="mt-2 space-y-1.5">
             <p className="text-xs text-muted">Les pages sont lues et jointes à chaque question. Les pages Moodle privées et les PDF ne peuvent pas être lus : colle alors le texte utile dans la discussion.</p>
-            {links.map((u) => {
+            {links.map(({ url: u, title }) => {
               const st = linkStatus[u];
               return (
                 <div key={u} className="flex items-center gap-2 text-xs">
@@ -286,22 +283,23 @@ export function AssistantPanel({ open, onClose, prositId, tab, initialLinks, foc
                     title={!st ? "Pas encore lu" : st.ok ? "Lu" : st.error}
                   />
                   <a href={u} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate hover:underline" title={u}>
-                    {st?.title || u}
+                    {title || st?.title || u}
                   </a>
                   {st && !st.ok && <span className="shrink-0 text-danger">{st.error}</span>}
-                  <button className="shrink-0 text-muted hover:text-danger" onClick={() => saveLinks(links.filter((l) => l !== u))} aria-label={`Retirer ${u}`}>
+                  <button className="shrink-0 text-muted hover:text-danger" onClick={() => saveLinks(links.filter((l) => l.url !== u))} aria-label={`Retirer ${u}`}>
                     ×
                   </button>
                 </div>
               );
             })}
             <div className="flex gap-2">
-              <input
-                className="field min-w-0 flex-1 py-1 text-xs"
-                placeholder="https://… (plusieurs liens séparés par un espace)"
+              <textarea
+                className="field min-w-0 flex-1 resize-y py-1 text-xs"
+                rows={1}
+                placeholder="https://… ou colle une liste de liens en vrac (Markdown accepté)"
                 value={linkInput}
                 onChange={(e) => setLinkInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addLinks())}
+                onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), addLinks())}
               />
               <button className="btn text-xs" onClick={addLinks} disabled={!linkInput.trim()}>
                 <IconPlus width={14} height={14} /> Ajouter

@@ -1,0 +1,134 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { handle, jsonError } from "@/lib/api";
+import { getDocuments, getEnonce, getGeneration, getProsit, setEnonce, setGeneration } from "@/lib/db";
+import { effectiveMeta } from "@/lib/meta";
+import { assistantConfig, completeJson, PerplexityError } from "@/lib/ai/perplexity";
+import { GEN_SECTIONS, runGeneration, type GenEvent, type ModelCaller } from "@/lib/ai/gen/pipeline";
+import { SCHEMAS, SYSTEM_PROMPT } from "@/lib/ai/gen/prompts";
+import { extractJson } from "@/lib/ai/gen/text";
+import { searchDomains } from "@/lib/sources";
+import type { GenerationInfo, Meta } from "@/lib/schema";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 600;
+type Ctx = { params: Promise<{ id: string }> };
+
+const META_KEYS: (keyof Meta)[] = ["nom", "theme", "numero", "bloc", "date", "auteur", "groupe", "lien"];
+
+/** État de la génération : assistant activé, énoncé enregistré, points à vérifier de la dernière génération. */
+export function GET(_req: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { id } = await params;
+    if (!getProsit(id)) return jsonError(404, "Prosit introuvable");
+    const cfg = assistantConfig();
+    return NextResponse.json({ enabled: cfg.enabled, model: cfg.model, enonce: getEnonce(id), generation: getGeneration(id) });
+  });
+}
+
+/** Met à jour la liste des points à vérifier (point traité retiré par l'étudiant). */
+export function PUT(req: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { id } = await params;
+    if (!getProsit(id)) return jsonError(404, "Prosit introuvable");
+    const { aVerifier } = z.object({ aVerifier: z.array(z.string().max(1000)).max(300) }).parse(await req.json());
+    const info = { ...getGeneration(id), aVerifier };
+    setGeneration(id, info);
+    return NextResponse.json({ generation: info });
+  });
+}
+
+const BodySchema = z.object({
+  sections: z.array(z.enum(GEN_SECTIONS)).min(1),
+  force: z.boolean().optional(),
+  only: z.object({ field: z.enum(["etude", "realisation"]), itemId: z.string().min(1).max(64) }).optional(),
+  /** Énoncé collé : enregistré avec le prosit avant la génération. */
+  enonce: z.string().max(60000).optional(),
+});
+
+/**
+ * Génère le prosit retour section par section et renvoie la progression en NDJSON :
+ * {t:"plan"}, {t:"step"}…, {t:"field", key, value}… (contenu à appliquer au retour), puis {t:"done", generation} ou {t:"error"}.
+ * Le serveur n'enregistre pas le contenu : l'éditeur l'applique (annulable) et l'enregistre.
+ */
+export function POST(req: Request, { params }: Ctx) {
+  return handle(async () => {
+    const { id } = await params;
+    const cfg = assistantConfig();
+    if (!cfg.enabled) return jsonError(503, "Génération désactivée : ajoute PERPLEXITY_API_KEY dans .env puis redémarre le serveur.");
+    const body = BodySchema.parse(await req.json());
+    const prosit = getProsit(id);
+    if (!prosit) return jsonError(404, "Prosit introuvable");
+    if (body.enonce !== undefined) setEnonce(id, body.enonce);
+
+    const docs = getDocuments(id);
+    const aller = docs.find((d) => d.type === "aller");
+    const retour = docs.find((d) => d.type === "retour");
+    if (!aller || !retour) return jsonError(404, "Documents introuvables");
+    const base = Object.fromEntries(META_KEYS.map((k) => [k, prosit[k] ?? ""])) as Meta;
+    const domains = searchDomains(prosit.liensAide);
+
+    const call: ModelCaller = async (key, prompt) => {
+      const s = SCHEMAS[key];
+      const { content, sources } = await completeJson({
+        system: SYSTEM_PROMPT,
+        user: prompt,
+        schemaName: s.name,
+        schema: s.json,
+        domains,
+        maxTokens: key === "relecture" || key === "definitions" ? 4000 : 2500,
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(180_000)]),
+      });
+      return { json: extractJson(content), sources };
+    };
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (o: unknown) => {
+          try {
+            controller.enqueue(encoder.encode(JSON.stringify(o) + "\n"));
+          } catch {}
+        };
+        try {
+          const info = await runGeneration(
+            {
+              meta: effectiveMeta(base, "retour", retour.metaOverrides),
+              aller: aller.content,
+              retour: retour.content,
+              enonce: body.enonce ?? getEnonce(id),
+              links: prosit.liensAide,
+              sections: body.sections,
+              force: body.force,
+              only: body.only,
+              model: cfg.model,
+            },
+            call,
+            (e: GenEvent) => send(e),
+          );
+          const full = !body.only && GEN_SECTIONS.every((s) => body.sections.includes(s));
+          const prev = getGeneration(id);
+          const merged: GenerationInfo = full
+            ? info
+            : {
+                ...info,
+                aVerifier: [...new Set([...prev.aVerifier, ...info.aVerifier])],
+                citations: [...prev.citations, ...info.citations.filter((c) => !prev.citations.some((p) => p.url === c.url && p.section === c.section))],
+              };
+          setGeneration(id, merged);
+          send({ t: "done", generation: merged });
+        } catch (e) {
+          if (!req.signal.aborted) {
+            if (!(e instanceof PerplexityError)) console.error(e);
+            send({ t: "error", error: e instanceof PerplexityError ? e.message : "Erreur pendant la génération." });
+          }
+        } finally {
+          try {
+            controller.close();
+          } catch {}
+        }
+      },
+    });
+    return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
+  });
+}

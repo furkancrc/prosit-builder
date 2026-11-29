@@ -62,7 +62,7 @@ export function BlocksView({ blocks, dark = false }: { blocks: RichBlock[]; dark
 }
 
 /** Mots clés en tableau « Mot clé | Définition » (format CER du prosit retour). */
-export function KeywordTable({ items, headers, accent, accentFg, dark = false }: { items: ListItem[]; headers: [string, string]; accent: string; accentFg: string; dark?: boolean }) {
+export function KeywordTable({ items, headers, accent, accentFg, dark = false }: { items: ListItem[]; headers: string[]; accent: string; accentFg: string; dark?: boolean }) {
   const border = dark ? "border-white/25" : "border-[#808080]";
   return (
     <>
@@ -79,12 +79,17 @@ export function KeywordTable({ items, headers, accent, accentFg, dark = false }:
         <tbody>
           {items.map((it) => (
             <tr key={it.id}>
-              <td className={`w-[34%] border ${border} px-[4pt] py-[2pt] align-top font-bold`}>
+              <td className={`${headers.length > 2 ? "" : "w-[34%]"} border ${border} px-[4pt] py-[2pt] align-top font-bold`}>
                 <Inline text={it.text} />
               </td>
               <td className={`border ${border} px-[4pt] py-[2pt] align-top whitespace-pre-wrap`}>
                 <Inline text={it.detail ?? ""} />
               </td>
+              {headers.slice(2).map((_, ci) => (
+                <td key={ci} className={`border ${border} px-[4pt] py-[2pt] align-top whitespace-pre-wrap`}>
+                  <Inline text={it.cells?.[ci] ?? ""} />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

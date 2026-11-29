@@ -1,0 +1,560 @@
+{
+ "meta": {
+  "nom": "Prosit retour S.I - 4",
+  "theme": "S.I - Sécurité et administration",
+  "numero": "4",
+  "bloc": "",
+  "date": "2026-11-27",
+  "auteur": "",
+  "groupe": "FISA A3",
+  "lien": ""
+ },
+ "content": {
+  "motsInconnus": [],
+  "contexte": "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles, ils nous demandent donc de résoudre le problème.",
+  "probleme": "Comment protéger les données de NeoLink et reprendre rapidement l'activité après une panne ?",
+  "contraintes": [
+   {
+    "id": "c1",
+    "level": 0,
+    "text": "Les données sont dispersées"
+   },
+   {
+    "id": "c2",
+    "level": 0,
+    "text": "En production"
+   },
+   {
+    "id": "c3",
+    "level": 0,
+    "text": "Tout sur un seul équipement"
+   },
+   {
+    "id": "c4",
+    "level": 0,
+    "text": "Temps"
+   },
+   {
+    "id": "c5",
+    "level": 0,
+    "text": "Pas de cartographie / documentation / sauvegarde"
+   }
+  ],
+  "livrables": [
+   {
+    "id": "l1",
+    "level": 0,
+    "text": "Méthodologie de récupération des données"
+   },
+   {
+    "id": "l2",
+    "level": 0,
+    "text": "Plan de sauvegarde"
+   }
+  ],
+  "generalisation": "Sauvegarde et continuité des données.",
+  "pistes": [
+   {
+    "id": "p1",
+    "level": 0,
+    "status": "partial",
+    "text": "Si deux serveurs se relayaient avec les mêmes informations, il n'y aurait pas eu de problème.",
+    "detail": "C'est partiellement vrai : une réplication vers un second serveur aurait gardé les fichiers accessibles malgré la panne matérielle (PCA). Mais elle recopie aussi les suppressions, les fichiers corrompus ou chiffrés par un rançongiciel : elle ne remplace pas une sauvegarde."
+   },
+   {
+    "id": "p2",
+    "level": 0,
+    "status": "partial",
+    "text": "Faire des sauvegardes sur un cloud permet d'éviter les problèmes.",
+    "detail": "C'est partiellement vrai : le cloud apporte la copie hors site de la règle 3-2-1 et protège contre un sinistre sur le site. Il n'empêche pas la panne, et la restauration dépend du débit internet : il complète une sauvegarde locale, il ne la remplace pas."
+   },
+   {
+    "id": "p3",
+    "level": 0,
+    "status": "invalid",
+    "text": "Faire une sauvegarde manuelle permet d'éviter la perte de fichier (dernier rempart).",
+    "detail": "Une sauvegarde manuelle dépend d'une personne : elle est oubliée ou irrégulière, donc le RPO n'est pas garanti. Les sauvegardes doivent être automatisées, planifiées et testées ; le dernier rempart est plutôt la copie hors ligne ou immuable de la règle 3-2-1-1-0."
+   },
+   {
+    "id": "p4",
+    "level": 0,
+    "status": "valid",
+    "text": "Appliquer la règle 3-2-1 pour éviter la perte de données dans sa globalité.",
+    "detail": "Trois copies sur deux supports différents, dont une hors site : la panne d'un équipement ou un sinistre sur un site ne détruit plus toutes les données. Sa version 3-2-1-1-0 (copie immuable + zéro erreur aux tests de restauration) la renforce contre les rançongiciels."
+   },
+   {
+    "id": "p5",
+    "level": 0,
+    "status": "valid",
+    "text": "La redondance est un élément clé du PCA.",
+    "detail": "Le PCA vise à éviter l'interruption : il repose sur des éléments doublés (RAID, second serveur, second contrôleur de domaine, réplication) et une bascule automatique qui rend l'incident peu visible pour les utilisateurs."
+   },
+   {
+    "id": "p6",
+    "level": 0,
+    "status": "partial",
+    "text": "Le PRA est une méthode pour redémarrer l'ensemble des équipements d'une entreprise.",
+    "detail": "C'est partiellement vrai : le PRA décrit comment redémarrer et restaurer le SI après un incident majeur, mais pas tout en même temps. Il fixe un ordre de priorité selon la criticité (AD et DNS d'abord, puis les données critiques) et des objectifs de RTO et de RPO."
+   }
+  ],
+  "etude": [
+   {
+    "id": "e1",
+    "text": "Lister les types de sauvegarde et expliquer leurs caractéristiques.",
+    "level": 0,
+    "description": "Une sauvegarde est une copie des données conservée à part de la production, sur une durée définie, et restaurable en cas de perte. Les types se distinguent par ce qu'ils copient à chaque passage.",
+    "points": [
+     {
+      "label": "Complète",
+      "texte": "copie toutes les données à chaque fois ; restauration simple mais sauvegarde longue et volumineuse."
+     },
+     {
+      "label": "Incrémentielle",
+      "texte": "copie ce qui a changé depuis la dernière sauvegarde ; rapide et légère, mais il faut la complète et toutes les incrémentielles pour restaurer."
+     },
+     {
+      "label": "Différentielle",
+      "texte": "copie ce qui a changé depuis la dernière complète ; elle grossit chaque jour, mais la restauration ne demande que la complète et la dernière différentielle."
+     },
+     {
+      "label": "Miroir",
+      "texte": "copie à l'identique de la source : une suppression ou un chiffrement est aussi reproduit, ce n'est donc pas une vraie sauvegarde."
+     },
+     {
+      "label": "État du système",
+      "texte": "sauvegarde de la configuration d'un serveur (registre, base AD, SYSVOL, fichiers de démarrage), indispensable pour restaurer un contrôleur de domaine."
+     }
+    ],
+    "blocks": [
+     {
+      "id": "e1t",
+      "type": "table",
+      "header": true,
+      "rows": [
+       [
+        "Type",
+        "Ce qui est copié",
+        "Durée et espace",
+        "Restauration"
+       ],
+       [
+        "Complète",
+        "Toutes les données",
+        "Long, beaucoup d'espace",
+        "Rapide : un seul jeu"
+       ],
+       [
+        "Incrémentielle",
+        "Les changements depuis la dernière sauvegarde",
+        "Très rapide, peu d'espace",
+        "Plus longue : complète + toutes les incrémentielles"
+       ],
+       [
+        "Différentielle",
+        "Les changements depuis la dernière complète",
+        "Moyen, grossit chaque jour",
+        "Complète + dernière différentielle"
+       ]
+      ]
+     }
+    ],
+    "interet": "NeoLink peut combiner une sauvegarde complète puis des incrémentielles chaque nuit, pour sauvegarder tous les jours sans saturer le stockage."
+   },
+   {
+    "id": "e2",
+    "text": "Définir les étapes à mettre en place pour le PCA / PRA.",
+    "level": 0,
+    "description": "Le PCA maintient les activités critiques pendant un incident ; le PRA décrit comment redémarrer et restaurer le SI après un incident majeur. Pour les systèmes les plus critiques, on combine les deux.",
+    "points": [
+     {
+      "label": "Identifier",
+      "texte": "recenser avec chaque service ses activités et ses données critiques, et analyser les risques (panne, erreur humaine, rançongiciel, sinistre)."
+     },
+     {
+      "label": "Fixer les objectifs",
+      "texte": "définir un RPO et un RTO pour chaque donnée ou service, selon sa criticité."
+     },
+     {
+      "label": "Choisir les stratégies",
+      "texte": "sauvegardes, redondance, réplication, copie hors site ou cloud de secours."
+     },
+     {
+      "label": "Documenter",
+      "texte": "rédiger les procédures, l'ordre de redémarrage et la liste des intervenants à prévenir, et former les équipes."
+     },
+     {
+      "label": "Tester et mettre à jour",
+      "texte": "faire des exercices et des tests de restauration réguliers, puis corriger le plan."
+     }
+    ],
+    "blocks": [
+     {
+      "id": "e2t",
+      "type": "table",
+      "header": true,
+      "rows": [
+       [
+        "Critère",
+        "PCA",
+        "PRA"
+       ],
+       [
+        "Objectif",
+        "Éviter l'interruption",
+        "Redémarrer après l'arrêt"
+       ],
+       [
+        "Moment",
+        "Pendant l'incident",
+        "Après l'incident"
+       ],
+       [
+        "Moyens",
+        "Redondance, réplication, bascule automatique",
+        "Sauvegardes, procédures de restauration, matériel ou site de secours"
+       ],
+       [
+        "Exemple NeoLink",
+        "Un second serveur de fichiers prend le relais",
+        "Restaurer le serveur de fichiers depuis le NAS"
+       ]
+      ]
+     }
+    ],
+    "interet": "NeoLink saura quoi relancer en premier et en combien de temps, au lieu d'improviser comme lors de la panne du lundi matin."
+   },
+   {
+    "id": "e3",
+    "text": "Comprendre les acronymes RPO / RTO.",
+    "level": 0,
+    "description": "Ce sont les deux objectifs chiffrés qui dimensionnent la sauvegarde et la reprise d'activité.",
+    "points": [
+     {
+      "label": "RPO (Recovery Point Objective)",
+      "texte": "perte de données maximale acceptable, exprimée en temps. Un RPO de 24 h impose au moins une sauvegarde par jour."
+     },
+     {
+      "label": "RTO (Recovery Time Objective)",
+      "texte": "durée maximale d'interruption acceptable avant un impact grave. Il fixe la rapidité de la solution de reprise."
+     },
+     {
+      "label": "Lien avec la criticité",
+      "texte": "plus une donnée est critique, plus son RPO et son RTO sont courts, et plus la solution coûte cher."
+     }
+    ],
+    "blocks": [
+     {
+      "id": "e3i",
+      "type": "text",
+      "text": "Exemple de classement pour NeoLink (à valider avec la direction) :"
+     },
+     {
+      "id": "e3t",
+      "type": "table",
+      "header": true,
+      "rows": [
+       [
+        "Niveau",
+        "Données",
+        "RPO",
+        "RTO",
+        "Moyens"
+       ],
+       [
+        "Critique",
+        "Active Directory, projets clients (Bureau d'Études), comptabilité",
+        "1 h",
+        "1 h",
+        "Second DC, réplication DFS-R + sauvegarde"
+       ],
+       [
+        "Important",
+        "RH, Direction, données commerciales",
+        "24 h",
+        "8 h",
+        "Sauvegarde chaque nuit sur le NAS"
+       ],
+       [
+        "Standard",
+        "Dossier commun, archives",
+        "24 h",
+        "48 h",
+        "Sauvegarde chaque nuit, restaurée en dernier"
+       ]
+      ]
+     }
+    ],
+    "interet": "Ces objectifs justifient les choix techniques et les budgets auprès de la direction : on ne protège pas le dossier commun comme les projets clients."
+   },
+   {
+    "id": "e4",
+    "text": "Comprendre la stratégie 3-2-1.",
+    "level": 0,
+    "description": "La règle 3-2-1 est la base d'une stratégie de sauvegarde : 3 copies des données, sur 2 supports différents, dont 1 hors site. Sa version 3-2-1-1-0 ajoute une copie hors ligne ou immuable et zéro erreur vérifiée par des tests de restauration, pour résister aux rançongiciels.",
+    "blocks": [
+     {
+      "id": "e4t",
+      "type": "table",
+      "header": true,
+      "rows": [
+       [
+        "Chiffre",
+        "Règle",
+        "Application chez NeoLink"
+       ],
+       [
+        "3",
+        "Trois copies : la production + deux sauvegardes",
+        "Serveur de fichiers + NAS + cloud"
+       ],
+       [
+        "2",
+        "Deux supports différents",
+        "Disques du NAS + stockage cloud (ou disque externe)"
+       ],
+       [
+        "1",
+        "Une copie hors site",
+        "Copie chiffrée chez un hébergeur cloud"
+       ],
+       [
+        "1",
+        "Une copie hors ligne ou immuable",
+        "Disque externe débranché en rotation, ou stockage cloud immuable"
+       ],
+       [
+        "0",
+        "Zéro erreur",
+        "Tests de restauration réguliers et contrôle des rapports de sauvegarde"
+       ]
+      ]
+     }
+    ],
+    "interet": "La panne d'un seul équipement ne peut plus faire disparaître les données, comme avec le serveur qui concentrait les données de plusieurs services."
+   }
+  ],
+  "realisation": [
+   {
+    "id": "r1",
+    "text": "Comprendre l'origine de la panne.",
+    "level": 0,
+    "description": "Avant de reconstruire, on établit ce qui est tombé, pourquoi, et quelles données sont touchées.",
+    "etapes": [
+     "Consulter les journaux (Observateur d'événements > Journaux Windows > Système) et l'interface de gestion du constructeur pour identifier le composant en cause : disque, contrôleur RAID, alimentation ou carte mère.",
+     "Vérifier l'état des disques et du RAID dans Gestion des disques ou l'outil du constructeur, pour savoir si les données sont récupérables.",
+     "Lister les partages hébergés par ce serveur (Gestionnaire de serveur > Services de fichiers et de stockage > Partages) et les services bloqués.",
+     "Recenser où se trouvent les données de chaque service, y compris celles restées sur les postes, et dater la dernière sauvegarde existante.",
+     "Consigner l'incident (date, cause, durée, impact) : c'est le point de départ de la cartographie des données et du PRA."
+    ]
+   },
+   {
+    "id": "r2",
+    "text": "Comparer les solutions aux sauvegardes (NAS, réplication et cloud).",
+    "level": 0,
+    "description": "Ces solutions sont complémentaires : la réplication assure la continuité (PCA), le NAS et le cloud conservent des versions que l'on peut restaurer (PRA).",
+    "points": [
+     {
+      "label": "RAID",
+      "texte": "protège contre la panne d'un disque, pas contre la panne du serveur ni contre une suppression : le RAID n'est pas une sauvegarde."
+     },
+     {
+      "label": "Clichés instantanés (VSS)",
+      "texte": "versions précédentes des fichiers sur le même volume ; pratiques pour récupérer un fichier supprimé, mais perdues si le serveur tombe."
+     }
+    ],
+    "blocks": [
+     {
+      "id": "r2t",
+      "type": "table",
+      "header": true,
+      "rows": [
+       [
+        "Solution",
+        "Principe",
+        "Protège contre",
+        "Limites"
+       ],
+       [
+        "NAS",
+        "Stockage réseau dédié, en RAID, qui reçoit les sauvegardes",
+        "Panne du serveur, suppression, retour à une version antérieure",
+        "Même site : sinistre, vol ; rançongiciel s'il est joignable depuis le réseau"
+       ],
+       [
+        "Réplication (DFS-R)",
+        "Copie en continu des dossiers vers un second serveur",
+        "Panne matérielle : bascule quasi immédiate",
+        "Recopie aussi suppressions et fichiers chiffrés : ce n'est pas une sauvegarde"
+       ],
+       [
+        "Cloud",
+        "Copie chiffrée hors site chez un prestataire",
+        "Sinistre sur le site ; rançongiciel si la copie est immuable",
+        "Restauration lente selon le débit, coût mensuel, choix de l'hébergeur (RGPD)"
+       ]
+      ]
+     }
+    ],
+    "interet": "Combiner les trois couvre la panne d'un serveur (réplication), l'erreur ou la suppression (NAS) et le sinistre ou le rançongiciel (cloud)."
+   },
+   {
+    "id": "r3",
+    "text": "Définir une solution selon les stratégies étudiées et les types de sauvegarde choisis.",
+    "level": 0,
+    "description": "La solution proposée à NeoLink combine la redondance pour le PCA et une sauvegarde 3-2-1-1-0 pour le PRA.",
+    "points": [
+     {
+      "label": "Pourquoi un LUN iSCSI",
+      "texte": "sur un dossier partagé réseau, Sauvegarde Windows Server ne garde que la dernière sauvegarde, chaque nouvelle écrasant la précédente ; un disque dédié conserve plusieurs versions."
+     }
+    ],
+    "blocks": [
+     {
+      "id": "r3t",
+      "type": "table",
+      "header": true,
+      "rows": [
+       [
+        "Élément",
+        "Choix pour NeoLink"
+       ],
+       [
+        "Données critiques",
+        "Réplication DFS-R en continu de SRV-FIC01 vers SRV-FIC02 (Bureau d'Études, Comptabilité)"
+       ],
+       [
+        "Sauvegarde des serveurs",
+        "Sauvegarde Windows Server chaque soir à 22 h : une première sauvegarde complète, puis des incrémentielles"
+       ],
+       [
+        "Contrôleurs de domaine",
+        "Deux DC ; état du système de DC1 sauvegardé chaque nuit"
+       ],
+       [
+        "Destination locale",
+        "LUN iSCSI du NAS, utilisé comme disque dédié aux sauvegardes"
+       ],
+       [
+        "Copie hors site",
+        "Sauvegarde chiffrée du NAS vers le cloud chaque nuit, immuable pendant 30 jours"
+       ],
+       [
+        "Copie hors ligne",
+        "Disque externe en rotation chaque semaine, rangé hors des locaux"
+       ],
+       [
+        "Restauration rapide",
+        "Clichés instantanés du volume de données à 7 h et 12 h"
+       ],
+       [
+        "Rétention",
+        "30 jours de sauvegardes quotidiennes + 12 sauvegardes mensuelles"
+       ]
+      ]
+     }
+    ],
+    "etapes": [
+     "Valider avec la direction et les responsables de service le classement des données et leurs RPO / RTO.",
+     "Rapatrier sur le serveur les données restées sur les postes avec une GPO de redirection de dossiers (Configuration utilisateur > Stratégies > Paramètres Windows > Redirection de dossiers), et prévenir les utilisateurs.",
+     "Sur le NAS, créer un volume en RAID, un LUN iSCSI réservé aux sauvegardes et un compte dédié ; le connecter au serveur avec l'Initiateur iSCSI (Gestionnaire de serveur > Outils), puis le mettre en ligne dans Gestion des disques.",
+     "Installer la fonctionnalité : Gestionnaire de serveur > Gérer > Ajouter des rôles et fonctionnalités > Fonctionnalités > Sauvegarde Windows Server.",
+     "Planifier la sauvegarde : Outils > Sauvegarde Windows Server > Sauvegarde locale > Planification de sauvegarde. Choisir Personnalisé, ajouter le volume de données (et État du système sur le contrôleur de domaine), régler l'heure sur 22 h, puis choisir « Sauvegarder sur un disque dur dédié aux sauvegardes » et sélectionner le LUN du NAS.",
+     "Mettre en place la réplication : installer le rôle Réplication DFS sur SRV-FIC01 et SRV-FIC02, puis dans la console Gestion DFS > Réplication > Nouveau groupe de réplication, répliquer les dossiers BureauEtudes et Comptabilite ; ajouter SRV-FIC02 comme cible de ces dossiers dans l'espace de noms DFS.",
+     "Activer les clichés instantanés : propriétés du volume de données > onglet Clichés instantanés > Activer, puis Paramètres > Planification à 7 h et 12 h.",
+     "Externaliser : sur le NAS, créer une tâche de sauvegarde chiffrée vers le stockage cloud avec l'immuabilité activée, et organiser la rotation hebdomadaire du disque externe.",
+     "Rédiger le PRA : ordre de redémarrage (1. AD et DNS, 2. serveur de fichiers et données critiques, 3. autres services), procédures de restauration, liste des intervenants, et une copie papier conservée hors du SI."
+    ]
+   }
+  ],
+  "objectifs": [
+   {
+    "id": "a1",
+    "level": 0,
+    "text": "Différencier les types de sauvegarde et PCA/PRA"
+   },
+   {
+    "id": "a2",
+    "level": 0,
+    "text": "Proposer une politique de sauvegarde adaptée aux besoins métiers"
+   },
+   {
+    "id": "a3",
+    "level": 0,
+    "text": "Pratiquer des outils de sauvegarde et de stockage NAS"
+   },
+   {
+    "id": "a4",
+    "level": 0,
+    "text": "Anticiper un Plan de Reprise d'Activité (PRA)"
+   }
+  ],
+  "motsCles": [
+   {
+    "id": "k1",
+    "level": 0,
+    "text": "PCA/PRA",
+    "detail": "Le PCA (plan de continuité d'activité) maintient les activités critiques pendant un incident, souvent en mode dégradé ; le PRA (plan de reprise d'activité) regroupe les procédures pour redémarrer et restaurer le SI après un incident majeur. NeoLink n'avait ni l'un ni l'autre au moment de la panne."
+   },
+   {
+    "id": "k2",
+    "level": 0,
+    "text": "NAS",
+    "detail": "Network Attached Storage : équipement de stockage relié au réseau, avec plusieurs disques souvent en RAID, qui met ses volumes à disposition des serveurs et des postes. Chez NeoLink, il peut servir de cible dédiée aux sauvegardes."
+   },
+   {
+    "id": "k3",
+    "level": 0,
+    "text": "Volume de données",
+    "detail": "Quantité de données stockées (en Go ou To). Elle détermine la capacité de stockage nécessaire, la durée des sauvegardes et le temps de restauration ; chez NeoLink, elle a fortement augmenté."
+   },
+   {
+    "id": "k4",
+    "level": 0,
+    "text": "Niveau de criticité",
+    "detail": "Degré d'importance d'une donnée ou d'un service, mesuré par l'impact de son indisponibilité ou de sa perte. Il fixe le RPO et le RTO : les projets clients ne peuvent pas attendre autant que le dossier commun."
+   },
+   {
+    "id": "k5",
+    "level": 0,
+    "text": "Mécanisme de partage",
+    "detail": "Moyen de rendre des données accessibles à plusieurs utilisateurs (partage SMB, espace de noms DFS). À ne pas confondre avec les mécanismes de réplication cités dans l'énoncé, qui copient les données sur un autre serveur."
+   },
+   {
+    "id": "k6",
+    "level": 0,
+    "text": "RPO/RTO",
+    "detail": "Le RPO (Recovery Point Objective) est la perte de données maximale acceptable : il fixe la fréquence des sauvegardes. Le RTO (Recovery Time Objective) est la durée d'interruption maximale acceptable : il fixe la rapidité de la reprise."
+   },
+   {
+    "id": "k7",
+    "level": 0,
+    "text": "Panne matérielle",
+    "detail": "Défaillance d'un composant physique (disque, alimentation, carte mère, contrôleur RAID) qui rend l'équipement indisponible. C'est l'incident qui a bloqué plusieurs services de NeoLink."
+   },
+   {
+    "id": "k8",
+    "level": 0,
+    "text": "Serveur de fichiers",
+    "detail": "Serveur qui stocke les documents de l'entreprise et les met à disposition par des partages réseau. Celui de NeoLink concentrait les données critiques de plusieurs services : c'était un point unique de défaillance."
+   },
+   {
+    "id": "k9",
+    "level": 0,
+    "text": "Stratégie de sauvegarde",
+    "detail": "Ensemble des choix qui encadrent les sauvegardes : quoi sauvegarder, à quelle fréquence, avec quel type, sur quel support et combien de temps les garder (rétention)."
+   },
+   {
+    "id": "k10",
+    "level": 0,
+    "text": "Données critiques",
+    "detail": "Données dont la perte ou l'indisponibilité bloque l'activité ou cause un préjudice important (projets clients, comptabilité, comptes de l'AD). Elles sont restaurées en priorité."
+   },
+   {
+    "id": "k11",
+    "level": 0,
+    "text": "Espace partagé",
+    "detail": "Dossier réseau accessible à plusieurs utilisateurs selon leurs droits. Chez NeoLink, certains documents restent sur les postes, hors de ces espaces, et ne sont donc pas sauvegardés."
+   }
+  ]
+ }
+}

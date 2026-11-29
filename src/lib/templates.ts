@@ -28,8 +28,11 @@ export type FieldDef =
       status?: boolean;
       /** Contenu riche (paragraphes, images, tableaux) possible sous chaque élément. */
       rich?: boolean;
-      /** Rendu en tableau à deux colonnes (élément | définition) dans le document, comme dans un CER. */
-      asTable?: [string, string];
+      /**
+       * Rendu en tableau dans le document : élément | définition (| cellules supplémentaires),
+       * comme les mots clés d'un CER ou les tests (Scénario | Action | Résultat attendu).
+       */
+      asTable?: string[];
       /** Éléments structurés du plan d'action (description, points, étapes, intérêt). */
       plan?: boolean;
     })
@@ -115,7 +118,7 @@ export const ALLER_TEMPLATE: TemplateDef = {
 };
 
 /** Ajouts du prosit retour par champ de liste : libellé de la définition, statut éventuel. */
-const RETOUR_LIST_EXTRAS: Record<string, { detail: string; status?: boolean; rich?: boolean; asTable?: [string, string] }> = {
+const RETOUR_LIST_EXTRAS: Record<string, { detail: string; status?: boolean; rich?: boolean; asTable?: string[] }> = {
   motsCles: { detail: "Définition", rich: true, asTable: ["Mot clé", "Définition"] },
   motsInconnus: { detail: "Définition", rich: true, asTable: ["Mot inconnu", "Définition"] },
   contraintes: { detail: "Explication", rich: true },
@@ -125,6 +128,22 @@ const RETOUR_LIST_EXTRAS: Record<string, { detail: string; status?: boolean; ric
   etude: { detail: "", rich: true },
   realisation: { detail: "", rich: true },
 };
+
+/** Tests du plan d'action (prosit retour), après Réalisation. */
+const RETOUR_TEST_FIELDS: FieldDef[] = [
+  { key: "testsIntro", label: "Tests", kind: "text", heading: true, aliases: ["test", "tests et validation"], placeholder: "Pour valider la solution, on réalise les tests suivants." },
+  {
+    key: "tests",
+    label: "Scénarios de test",
+    kind: "list",
+    heading: false,
+    style: "bullet",
+    detail: "Action",
+    asTable: ["Scénario", "Action", "Résultat attendu"],
+    placeholder: "Fichier supprimé par erreur",
+  },
+  { key: "verifications", label: "Vérifications complémentaires", kind: "list", heading: false, style: "bullet", placeholder: "Chronométrer chaque restauration…" },
+];
 
 /**
  * Prosit retour (qui sert aussi de CER) : mêmes rubriques que l'aller, chaque élément reçoit une
@@ -138,7 +157,10 @@ export const RETOUR_TEMPLATE: TemplateDef = {
   sections: [
     ...ALLER_TEMPLATE.sections.map((s) => ({
       ...s,
-      fields: s.fields.map((f): FieldDef => (f.kind === "list" && RETOUR_LIST_EXTRAS[f.key] ? { ...f, ...RETOUR_LIST_EXTRAS[f.key] } : f)),
+      fields: [
+        ...s.fields.map((f): FieldDef => (f.kind === "list" && RETOUR_LIST_EXTRAS[f.key] ? { ...f, ...RETOUR_LIST_EXTRAS[f.key] } : f)),
+        ...(s.fields.some((f) => f.key === "realisation") ? RETOUR_TEST_FIELDS : []),
+      ],
     })),
     {
       title: "Synthèse",

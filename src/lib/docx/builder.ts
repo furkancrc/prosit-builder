@@ -123,9 +123,13 @@ export function buildDocument({ meta, type, content, settings, assets }: BuildOp
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 40, after: 120 }, children: [run(text, { italics: true, size: 18 })] });
 
   /** Mots clés du retour / CER : tableau « Mot clé | Définition », images éventuelles en dessous. */
-  const keywordTable = (items: ListItem[], headers: [string, string]): (Paragraph | Table)[] => {
+  const keywordTable = (items: ListItem[], headers: string[]): (Paragraph | Table)[] => {
     const line = { style: BorderStyle.SINGLE, size: 4, color: "808080" } as const;
-    const w1 = Math.round(CONTENT_W * 0.34);
+    // 2 colonnes : terme (34 %) | définition ; plus de colonnes (tests) : largeurs égales
+    const n = headers.length;
+    const w1 = n > 2 ? Math.floor(CONTENT_W / n) : Math.round(CONTENT_W * 0.34);
+    const wRest = n > 2 ? w1 : CONTENT_W - w1;
+    const widths = headers.map((_, i) => (i === 0 ? w1 : i === n - 1 ? CONTENT_W - w1 - wRest * (n - 2) : wRest));
     const cell = (children: Paragraph[], w: number, head = false) =>
       new TableCell({
         width: { size: w, type: WidthType.DXA },
@@ -136,19 +140,22 @@ export function buildDocument({ meta, type, content, settings, assets }: BuildOp
     const p = (children: TextRun[]) => new Paragraph({ spacing: { after: 0 }, children });
     const table = new Table({
       width: { size: CONTENT_W, type: WidthType.DXA },
-      columnWidths: [w1, CONTENT_W - w1],
+      columnWidths: widths,
       layout: TableLayoutType.FIXED,
       borders: { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line },
       rows: [
         new TableRow({
           tableHeader: true,
-          children: headers.map((h, i) => cell([p([run(h, { bold: true, color: tableHeadFg })])], i ? CONTENT_W - w1 : w1, true)),
+          children: headers.map((h, i) => cell([p([run(h, { bold: true, color: tableHeadFg })])], widths[i], true)),
         }),
         ...items.map(
           (it) =>
             new TableRow({
               cantSplit: true,
-              children: [cell([p(runs(it.text, { bold: true }))], w1), cell((it.detail ?? "").split(/\r?\n/).map((l) => p(runs(l))), CONTENT_W - w1)],
+              children: [
+                cell([p(runs(it.text, { bold: true }))], widths[0]),
+                ...[it.detail ?? "", ...headers.slice(2).map((_, ci) => it.cells?.[ci] ?? "")].map((txt, ci) => cell(txt.split(/\r?\n/).map((l) => p(runs(l))), widths[ci + 1])),
+              ],
             }),
         ),
       ],
@@ -306,14 +313,15 @@ export function buildDocument({ meta, type, content, settings, assets }: BuildOp
               children: p.label ? [...runs(p.label, { bold: true }), run(" : "), ...runs(p.texte)] : runs(p.texte),
             }),
       );
+    // tableau (blocs riches) avant les étapes, comme dans un prosit retour rendu
+    out.push(...(it.blocks ?? []).flatMap((rb) => richBlock(rb, 720)));
     if (it.etapes?.length) {
       const inst = ++etapesInstance;
       for (const e of it.etapes) out.push(new Paragraph({ spacing: listSpacing, numbering: { reference: "etapes", level: 0, instance: inst }, children: runs(e) }));
     }
     // reste éventuel d'un ancien texte libre (non mis en forme) : une ligne = un paragraphe
     for (const line of (it.detail ?? "").split(/\r?\n/).filter((l) => l.trim())) out.push(new Paragraph({ spacing: listSpacing, indent: { left: 720 }, children: runs(line) }));
-    // contenu riche (tableaux, images) avant l'intérêt, qui conclut l'élément
-    out.push(...(it.blocks ?? []).flatMap((rb) => richBlock(rb, 720)));
+    // l'intérêt conclut l'élément
     if (it.interet)
       out.push(new Paragraph({ spacing: { before: 40, after: 40 }, indent: { left: 1080 }, children: [run("Intérêt :", { bold: true }), run(" "), ...runs(it.interet)] }));
     return out;

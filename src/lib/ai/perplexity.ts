@@ -89,6 +89,9 @@ export async function completeJson(opts: {
   schemaName: string;
   schema: Record<string, unknown>;
   signal?: AbortSignal;
+  /** Recherche web limitée à ces domaines (sources du prosit) ; 20 au plus pour cette API. */
+  domains?: string[];
+  maxTokens?: number;
 }): Promise<{ content: string; sources: Source[] }> {
   // l'API chat completions attend le nom du modèle sans préfixe de fournisseur (« sonar », « sonar-pro »)
   const model = assistantConfig().model.replace(/^perplexity\//, "");
@@ -103,7 +106,8 @@ export async function completeJson(opts: {
         { role: "user", content: opts.user },
       ],
       response_format: { type: "json_schema", json_schema: { name: opts.schemaName, schema: opts.schema } },
-      max_tokens: 2000,
+      max_tokens: opts.maxTokens ?? 2000,
+      ...(opts.domains?.length ? { search_domain_filter: opts.domains.slice(0, 20) } : {}),
     }),
   });
   const body = await res.text();

@@ -1,0 +1,71 @@
+Cadrage du bloc
+SI et Sécurité 2026-27 ETU
+
+* [Cadrage du bloc](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/index.html)
+* [Preparation of the virtual architecture](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Sequence_de_preparation.html)
+* [LE PROJET](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/0_-_Projet.html)
+* [1 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_SI.html)
+* [4 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Sauvegarde_1.html)
+* [5 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html)
+*
+
+* [contenu](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#content)
+
+5 - Boucle PBL
+
+* [5-Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#hN5)
+* [Corbeille d'exercices ](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#hN17)
+
+5-Boucle PBL
+Objectifs d'apprentissage
+[2] Expliquer le principe de DMZ et du filtrage réseau
+[4] Analyser la sécurité de manière holistique (attaques)
+[3] Préparer et configurer un pare-feu
+[5] Réorganiser la sécurité globale d'une infrastructure
+[1] Rappeler le cadre légal (RGPD / LPM)
+Sujet
+[Énoncé](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+Prosit : Tout le monde pensait être protégé...
+Depuis plusieurs mois, NeoLink Industries poursuit la modernisation de son système d'information. Les utilisateurs sont désormais centralisés, les espaces de stockage sont organisés et une stratégie de sauvegarde commence à être mise en place.
+Pourtant, malgré ces améliorations, plusieurs événements récents inquiètent la direction.
+Parallèlement, un nouveau portail web destiné aux clients doit être déployé prochainement. Ce service devra être accessible depuis Internet tout en préservant la sécurité des ressources internes de l'entreprise.
+Certains responsables rappellent également l'importance du principe du moindre privilège dans l'attribution des droits d'accès ainsi que la nécessité de respecter les obligations liées au RGPD concernant la protection des données.
+[Ressources pour les étudiants](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Cybersécurité](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+
+* [Guide d'hygiène informatique ANSSI (42 mesures)](https://messervices.cyber.gouv.fr/guides/guide-dhygiene-informatique?utm_source=chatgpt.com)
+* [Cybermalveillance.gouv.fr](https://cyber.gouv.fr/?utm_source=chatgpt.com)
+https://www.cnil.fr/fr/securite-des-donnees-les-mesures-dhygiene-pour-proteger-votre-systeme-dinformation
+https://www.fortinet.com/fr/resources/cyberglossary/types-of-cyber-attacks
+
+[Firewall](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+
+Fortinet - Définition du pare-feu : Qu’est-ce qu’un pare-feu réseau ?
+https://www.fortinet.com/fr/resources/cyberglossary/firewall
+Vidéo Firewall : comprendre l'essentiel en 7 minutes
+https://www.youtube.com/watch?v=6Swt51w3EjY&t=40s
+
+[DMZ](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+
+* ANSSI- Recommandations pour choisir des pare-feux maîtrisés dans les zones exposées à Internet
+https://cyber.gouv.fr/publications/recommandations-pour-choisir-des-pare-feux-maitrises-dans-les-zones-exposees-internet
+Chapitre 2
+
+[Journalisation Windows](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+https://learn.microsoft.com/fr-fr/shows/inside/event-viewer
+[RGPD](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Mesures d’hygiène pour protéger un SI - CNIL](https://www.cnil.fr/fr/securite-des-donnees-les-mesures-dhygiene-pour-proteger-votre-systeme-dinformation?utm_source=chatgpt.com)
+
+[Évaluation](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Modalité](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+Corbeille : Filtrage (à faire après le workshop)
+[Exercice rédactionnel](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+Corbeille d'exercices
+Sujet
+[Ressources pour les étudiants](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Corbeille_Filtrage (Corrige).pdf [pdf]](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/res/Corbeille_Filtrage__Corrige_.pdf)
+[Évaluation](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Exercice rédactionnel](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+
+* [Précédent](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Sauvegarde_1.html)
+* [Suivant](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Supervision.html)

@@ -39,3 +39,9 @@ export async function api<T>(url: string, init?: RequestInit, opts: { redirectOn
 
 /** Variante pour la sauvegarde automatique (sans redirection sur 401). */
 export const saveApi = <T,>(url: string, init?: RequestInit) => api<T>(url, init, { redirectOn401: false });
+
+/** Remplace les liens d'aide du prosit ; renvoie la liste enregistrée. */
+export async function saveHelpLinks(prositId: string, links: import("./sources").HelpLink[]) {
+  const r = await api<{ links: import("./sources").HelpLink[] }>(`/api/prosits/${prositId}/liens`, { method: "PUT", body: JSON.stringify({ links }) });
+  return r.links;
+}

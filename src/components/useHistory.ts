@@ -20,7 +20,8 @@ export function useHistory<T>(initial: () => T) {
 
   const commit = useCallback((next: T, group?: string) => {
     const now = Date.now();
-    const coalesce = group && last.current?.group === group && now - last.current.at < COALESCE_MS;
+    // Groupe « gen:… » : tout ce qu'écrit une génération forme une seule étape, quelle que soit sa durée.
+    const coalesce = group && last.current?.group === group && (group.startsWith("gen:") || now - last.current.at < COALESCE_MS);
     if (!coalesce) {
       past.current.push(current.current);
       if (past.current.length > MAX_HISTORY) past.current.shift();
