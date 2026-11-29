@@ -35,6 +35,8 @@ export type FieldDef =
       asTable?: string[];
       /** Éléments structurés du plan d'action (description, points, étapes, intérêt). */
       plan?: boolean;
+      /** Contenu écrit par l'étudiant ou donné par l'école (AAV) : aucun bouton ✦, jamais rédigé ni modifié par l'IA. */
+      noAi?: boolean;
     })
   /** Champ court affiché « Libellé : valeur » en gras (section Rôles). */
   | (FieldBase & { kind: "role" });
@@ -199,6 +201,7 @@ export const RETOUR_TEMPLATE: TemplateDef = {
           // le nombre entre crochets est l'importance de l'acquis (« [3] … ») ; le statut coloré dit
           // s'il est acquis (vert), partiellement (orange) ou pas (rouge), choisi par l'étudiant
           status: true,
+          noAi: true,
           detail: "Commentaire",
           placeholder: "[3] Schématiser le SI avec un logiciel adapté",
         },

@@ -982,22 +982,25 @@ function FieldEditor({
           rich={field.rich}
           plan={field.plan}
           extraCols={field.asTable && field.asTable.length > 2 ? field.asTable.slice(2) : undefined}
-          onAssist={(item, action) =>
-            onAssist(
-              {
-                kind: "item",
-                ...assistContext,
-                fieldKey: field.key,
-                fieldLabel: field.label,
-                itemId: item.id,
-                text: item.text,
-                detail: item.detail,
-                detailLabel: field.plan ? "l’élément du plan" : field.detail,
-                gen: genKindFor(field) ?? undefined,
-                ...(field.plan ? { existing: { description: item.description, points: item.points, etapes: item.etapes, interet: item.interet } } : {}),
-              },
-              action,
-            )
+          onAssist={
+            field.noAi
+              ? undefined
+              : (item, action) =>
+                  onAssist(
+                    {
+                      kind: "item",
+                      ...assistContext,
+                      fieldKey: field.key,
+                      fieldLabel: field.label,
+                      itemId: item.id,
+                      text: item.text,
+                      detail: item.detail,
+                      detailLabel: field.plan ? "l’élément du plan" : field.detail,
+                      gen: genKindFor(field) ?? undefined,
+                      ...(field.plan ? { existing: { description: item.description, points: item.points, etapes: item.etapes, interet: item.interet } } : {}),
+                    },
+                    action,
+                  )
           }
         />
       )}

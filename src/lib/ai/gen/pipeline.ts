@@ -21,8 +21,21 @@ export interface GenSource {
   title: string;
 }
 
-/** Appel au modèle : renvoie l'objet JSON (non validé) et les pages consultées. */
-export type ModelCaller = (key: SchemaKey, prompt: string) => Promise<{ json: unknown; sources: GenSource[] }>;
+/**
+ * Appel au modèle : renvoie l'objet JSON (non validé) et les pages consultées.
+ * `attempt` vaut 0 au premier essai, puis 1 et 2 aux relances après un incident : l'appelant peut
+ * alors autoriser une réponse plus longue (réponse coupée).
+ */
+export type ModelCaller = (key: SchemaKey, prompt: string, attempt: number) => Promise<{ json: unknown; sources: GenSource[] }>;
+
+/** Incident passager (délai dépassé, réseau, limite de requêtes, erreur serveur, JSON coupé) ? Les refus d'accès ou de crédit non. */
+export function isTransient(e: unknown): boolean {
+  const status = (e as { status?: number } | null)?.status;
+  if (typeof status === "number") return status === 408 || status === 429 || status >= 500;
+  return true;
+}
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export type GenEvent =
   | { t: "plan"; steps: { id: string; label: string }[] }
@@ -44,6 +57,10 @@ export interface GenInput {
   concurrency?: number;
   /** Prosits retour précédents du même bloc (infrastructure déjà en place), en texte. */
   history?: string;
+  /** Annulation par l'utilisateur : plus aucune relance. */
+  signal?: AbortSignal;
+  /** Attentes (ms) avant chaque relance après un incident passager ; 2 relances par défaut. */
+  retryDelaysMs?: number[];
 }
 
 const STATUS: Record<string, PisteStatus> = { validee: "valid", partielle: "partial", non_validee: "invalid" };
@@ -107,6 +124,20 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
     for (const s of sources) if (!citations.some((c) => c.url === s.url && c.section === section)) citations.push({ url: s.url, title: s.title.slice(0, 300), section });
   };
 
+  /** Appel au modèle, relancé après un incident passager (jamais après une annulation ni un refus d'accès). */
+  async function callRetry(key: SchemaKey, prompt: string) {
+    const delays = input.retryDelaysMs ?? [2000, 5000];
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await call(key, prompt, attempt);
+      } catch (e) {
+        if (input.signal?.aborted || !isTransient(e)) throw e;
+        if (attempt >= delays.length) throw new Error(`${(e as Error).message} (après ${attempt + 1} essais)`);
+        await wait(delays[attempt]);
+      }
+    }
+  }
+
   /** Appel + validation zod + contrôles ; une seule relance avec la liste des erreurs. */
   async function callChecked<K extends SchemaKey>(
     key: K,
@@ -118,7 +149,7 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
     let value: ReturnType<(typeof SCHEMAS)[K]["zod"]["parse"]> | undefined;
     for (let attempt = 0; attempt < 2; attempt++) {
       const p = attempt === 0 ? prompt : `${prompt}\n\nTa réponse précédente ne respectait pas ces règles, corrige-les :\n${errors.map((e) => `- ${e}`).join("\n")}`;
-      const { json, sources } = await call(key, p);
+      const { json, sources } = await callRetry(key, p);
       cite(section, sources);
       // Les marqueurs de citation [1] / [web:1] sont retirés sans relance : Perplexity en ajoute presque toujours.
       const parsed = SCHEMAS[key].zod.safeParse(stripCitationsDeep(json));

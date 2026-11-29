@@ -40,6 +40,9 @@ interface Step {
   note?: string;
 }
 
+const INTERRUPTED =
+  "La connexion s’est interrompue avant la fin (délai d’un proxy, réseau coupé, serveur redémarré). Ce qui était déjà généré est conservé (Ctrl+Z pour l’annuler) ; relance « Générer le retour » pour compléter le reste.";
+
 const KIND_LABEL: Record<SourceKind, string> = { web: "page", youtube: "vidéo", pdf: "PDF", payant: "payant", prive: "privé" };
 
 export function GenerateDialog(p: Props) {
@@ -170,6 +173,7 @@ export function GenerateDialog(p: Props) {
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error ?? `Erreur ${res.status}`);
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buf = "";
+      let finished = false; // « done » ou « error » reçu : la génération est allée au bout
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -183,14 +187,22 @@ export function GenerateDialog(p: Props) {
           else if (ev.t === "step") setSteps((ss) => (ss ?? []).map((s) => (s.id === ev.id ? { ...s, state: ev.state, note: ev.note } : s)));
           else if (ev.t === "field") p.onField(ev.key, ev.value);
           else if (ev.t === "done") {
+            finished = true;
             setResult(ev.generation);
             p.onDone(ev.generation);
-          } else if (ev.t === "error") setError(ev.error);
+          } else if (ev.t === "error") {
+            finished = true;
+            setError(ev.error);
+          } // « ping » : simple maintien de connexion
         }
       }
+      if (!finished) setError(INTERRUPTED);
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setError((e as Error).message);
-      else setError("Génération arrêtée : ce qui était déjà généré est conservé (Ctrl+Z pour l’annuler).");
+      const name = (e as Error).name;
+      if (name === "AbortError") setError("Génération arrêtée : ce qui était déjà généré est conservé (Ctrl+Z pour l’annuler).");
+      // flux coupé en route (proxy, réseau, serveur redémarré) : « network error », « terminated », « Failed to fetch »
+      else if (name === "TypeError") setError(INTERRUPTED);
+      else setError((e as Error).message);
     } finally {
       setRunning(false);
       p.onRunState(false);

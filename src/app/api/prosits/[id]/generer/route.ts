@@ -9,6 +9,7 @@ import { assistantConfig, completeJson, PerplexityError } from "@/lib/ai/perplex
 import { GEN_SECTIONS, runGeneration, type GenEvent, type ModelCaller } from "@/lib/ai/gen/pipeline";
 import { SCHEMAS, SYSTEM_PROMPT } from "@/lib/ai/gen/prompts";
 import { extractJson } from "@/lib/ai/gen/text";
+import { startHeartbeat } from "@/lib/ai/gen/heartbeat";
 import { searchDomains } from "@/lib/sources";
 import type { GenerationInfo, Meta } from "@/lib/schema";
 
@@ -71,17 +72,22 @@ export function POST(req: Request, { params }: Ctx) {
     const domains = searchDomains(prosit.liensAide);
     const history = previousRetours(prosit);
 
-    const call: ModelCaller = async (key, prompt) => {
+    // Taille de réponse autorisée (jetons) : plus large pour un élément du plan (étapes + tableau), puis encore
+    // après un incident, car une réponse coupée donne un JSON illisible.
+    const BASE_TOKENS: Record<string, number> = { relecture: 4000, definitions: 4000, hypotheses: 3000, etude: 3500, realisation: 3500, tests: 3500 };
+    const call: ModelCaller = async (key, prompt, attempt) => {
       const s = SCHEMAS[key];
-      const { content, sources } = await completeJson({
+      const base = BASE_TOKENS[key] ?? 3000;
+      const { content, sources, truncated } = await completeJson({
         system: SYSTEM_PROMPT,
         user: prompt,
         schemaName: s.name,
         schema: s.json,
         domains,
-        maxTokens: key === "relecture" || key === "definitions" ? 4000 : 2500,
+        maxTokens: attempt === 0 ? base : Math.min(Math.round(base * 1.5), 6000),
         signal: AbortSignal.any([req.signal, AbortSignal.timeout(180_000)]),
       });
+      if (truncated) throw new Error("réponse coupée (trop longue)"); // relancé avec une limite plus large
       return { json: extractJson(content), sources };
     };
 
@@ -93,6 +99,7 @@ export function POST(req: Request, { params }: Ctx) {
             controller.enqueue(encoder.encode(JSON.stringify(o) + "\n"));
           } catch {}
         };
+        const stopBeat = startHeartbeat(send);
         try {
           const info = await runGeneration(
             {
@@ -106,6 +113,7 @@ export function POST(req: Request, { params }: Ctx) {
               only: body.only,
               model: cfg.model,
               history,
+              signal: req.signal,
             },
             call,
             (e: GenEvent) => send(e),
@@ -127,13 +135,20 @@ export function POST(req: Request, { params }: Ctx) {
             send({ t: "error", error: e instanceof PerplexityError ? e.message : "Erreur pendant la génération." });
           }
         } finally {
+          stopBeat();
           try {
             controller.close();
           } catch {}
         }
       },
     });
-    return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no", // pas de mise en mémoire tampon par un proxy nginx
+      },
+    });
   });
 }
 

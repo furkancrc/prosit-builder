@@ -87,7 +87,8 @@ Bouton **« Générer le retour »** sur l'onglet Retour. Sur la page Scenari du
 - **Prosits précédents** : les 3 derniers prosits retour de la même matière (`src/lib/ai/gen/history.ts`) sont résumés et donnés à l'IA, pour qu'elle reparte de l'infrastructure déjà en place (serveurs, domaine, groupes, partages) au lieu d'inventer des noms.
 - **Linter** (`src/lib/ai/gen/lint.ts`) : 3 à 5 points (étude), libellé de 5 mots au plus, 3 à 10 étapes (réalisation), tableau de 2 à 5 colonnes et 8 lignes au plus sans ligne incomplète, aucune commande PowerShell / CMD, backtick, variable `$x`, invite `PS C:\>` ni chemin de registre, pas de markdown ni de symbole ✔ ◐ ✘. Les citations `[1]` sont retirées sans relance. En cas d'erreur : **une seule relance**, puis correction automatique et une ligne dans **« Points à vérifier »**.
 - Un élément retouché à la main n'est jamais écrasé (empreinte `genHash`), sauf avec **Forcer**. Toute la génération s'annule en un seul Ctrl+Z.
-- **AAV** : l'importance « [n] » est gardée à l'export, et chaque acquis reçoit un statut coloré choisi par l'étudiant (vert acquis, orange partiel, rouge non acquis), comme les hypothèses.
+- **Incidents de l'API** : un appel qui échoue pour une raison passagère (délai dépassé, limite de requêtes 429, erreur serveur, réponse coupée ou JSON illisible) est relancé 2 fois, avec une limite de réponse plus large ; un refus d'accès ou de crédit (400, 401, 402, 403) n'est pas relancé. Le flux de progression envoie un message de maintien de connexion toutes les 15 s, pour qu'un proxy ne coupe pas une génération longue, et la fenêtre dit clairement si la connexion s'est interrompue.
+- **AAV** : l'importance « [n] » est gardée à l'export, et chaque acquis reçoit un statut coloré choisi par l'étudiant (vert acquis, orange partiel, rouge non acquis), comme les hypothèses. Les AAV n'ont pas de bouton ✦ : ils ne sont jamais rédigés ni modifiés par l'IA.
 
 ## Développement local
 

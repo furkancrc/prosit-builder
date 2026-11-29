@@ -230,3 +230,116 @@ describe("runGeneration", () => {
     expect(fields.objectifs).toBeUndefined();
   });
 });
+
+// ---------- incidents de l'API : relances ----------
+
+describe("relances après un incident de l'API", () => {
+  const meta2: Meta = { nom: "P", theme: "T", numero: "5", bloc: "", date: "", auteur: "", groupe: "", lien: "" };
+  const aller2: Content = { motsCles: [li("k1", "DMZ")] };
+  const okDefs = { definitions: [{ id: "motsCles:k1-m", definition: "Zone réseau intermédiaire." }], aVerifier: [] };
+  const withStatus = (status: number, message = `Erreur ${status}`) => Object.assign(new Error(message), { status });
+
+  /** Modèle dont les premiers appels échouent avec les erreurs données. */
+  function flaky(failures: unknown[]) {
+    const attempts: number[] = [];
+    const call: ModelCaller = async (key, _prompt, attempt) => {
+      attempts.push(attempt);
+      if (key === "definitions" && failures.length) throw failures.shift();
+      return { json: key === "definitions" ? okDefs : { entreprise: "", services: [], textes: [] }, sources: [] };
+    };
+    return { call, attempts };
+  }
+  async function run2(call: ModelCaller, extra: Partial<Parameters<typeof runGeneration>[0]> = {}) {
+    const events: GenEvent[] = [];
+    const info = await runGeneration({ meta: meta2, aller: aller2, retour: {}, enonce: "x", links: [], sections: ["definitions"], retryDelaysMs: [0, 0], ...extra }, call, (e) => events.push(e));
+    const step = events.filter((e) => e.t === "step" && e.id === "definitions").pop() as Extract<GenEvent, { t: "step" }>;
+    return { info, step };
+  }
+
+  it("relance une limite de requêtes (429) puis réussit, avec un essai numéroté", async () => {
+    const { call, attempts } = flaky([withStatus(429)]);
+    const { step, info } = await run2(call);
+    expect(step.state).toBe("done");
+    expect(attempts).toEqual([0, 0, 1]); // relecture, 1er essai raté, relance
+    expect(info.aVerifier).toEqual([]);
+  });
+
+  it("relance un JSON coupé ou illisible (erreur sans statut) et un délai dépassé", async () => {
+    const { call } = flaky([new Error("réponse sans objet JSON"), Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" })]);
+    expect((await run2(call)).step.state).toBe("done");
+  });
+
+  it("abandonne après 3 essais, dit combien et le signale dans les points à vérifier", async () => {
+    const { call, attempts } = flaky([withStatus(503), withStatus(503), withStatus(503)]);
+    const { step, info } = await run2(call);
+    expect(step.state).toBe("error");
+    expect(step.note).toContain("après 3 essais");
+    expect(info.aVerifier.some((a) => a.startsWith("Définitions") && a.includes("3 essais"))).toBe(true);
+    expect(attempts.slice(1)).toEqual([0, 1, 2]);
+  });
+
+  it("ne relance pas un refus d'accès ou de crédit", async () => {
+    for (const status of [401, 402, 403, 400]) {
+      const { call, attempts } = flaky([withStatus(status)]);
+      const { step } = await run2(call);
+      expect(step.state, String(status)).toBe("error");
+      expect(attempts.slice(1), String(status)).toEqual([0]);
+    }
+  });
+
+  it("ne relance plus une fois la génération arrêtée par l'utilisateur", async () => {
+    const ctrl = new AbortController();
+    const attempts: number[] = [];
+    const call: ModelCaller = async (key, _p, attempt) => {
+      attempts.push(attempt);
+      if (key === "definitions") {
+        ctrl.abort();
+        throw withStatus(503);
+      }
+      return { json: { entreprise: "", services: [], textes: [] }, sources: [] };
+    };
+    const { step } = await run2(call, { signal: ctrl.signal });
+    expect(step.state).toBe("error");
+    expect(attempts.slice(1)).toEqual([0]);
+  });
+});
+
+describe("incident passager ou non", () => {
+  it("classe les erreurs", async () => {
+    const { isTransient } = await import("@/lib/ai/gen/pipeline");
+    expect([408, 429, 500, 502, 503].every((s) => isTransient({ status: s }))).toBe(true);
+    expect([400, 401, 402, 403, 404].some((s) => isTransient({ status: s }))).toBe(false);
+    expect(isTransient(new Error("fetch failed"))).toBe(true);
+  });
+});
+
+describe("AAV : jamais rédigés par l'IA", () => {
+  it("n'ont ni bouton ✦ ni génération structurée, malgré leur statut coloré", async () => {
+    const { RETOUR_TEMPLATE, allFields } = await import("@/lib/templates");
+    const { genKindFor } = await import("@/lib/ai/structured");
+    const aav = allFields(RETOUR_TEMPLATE).find((f) => f.key === "objectifs")!;
+    expect(aav.kind === "list" && aav.status && aav.noAi).toBe(true);
+    expect(genKindFor(aav as Parameters<typeof genKindFor>[0])).toBeNull();
+    // les hypothèses, elles, gardent la justification générée
+    expect(genKindFor({ status: true, detail: "Justification" })).toBe("justification");
+  });
+});
+
+describe("maintien de connexion", () => {
+  it("envoie un ping régulier jusqu'à l'arrêt", async () => {
+    const { vi } = await import("vitest");
+    const { startHeartbeat } = await import("@/lib/ai/gen/heartbeat");
+    vi.useFakeTimers();
+    const sent: unknown[] = [];
+    const stop = startHeartbeat((o) => sent.push(o), 15_000);
+    vi.advanceTimersByTime(14_999);
+    expect(sent).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(30_000);
+    expect(sent).toEqual([{ t: "ping" }, { t: "ping" }, { t: "ping" }]);
+    stop();
+    vi.advanceTimersByTime(60_000);
+    expect(sent).toHaveLength(3);
+    vi.useRealTimers();
+  });
+});

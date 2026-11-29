@@ -92,7 +92,7 @@ export async function completeJson(opts: {
   /** Recherche web limitée à ces domaines (sources du prosit) ; 20 au plus pour cette API. */
   domains?: string[];
   maxTokens?: number;
-}): Promise<{ content: string; sources: Source[] }> {
+}): Promise<{ content: string; sources: Source[]; truncated: boolean }> {
   // l'API chat completions attend le nom du modèle sans préfixe de fournisseur (« sonar », « sonar-pro »)
   const model = assistantConfig().model.replace(/^perplexity\//, "");
   const res = await fetch(CHAT_ENDPOINT, {
@@ -112,7 +112,7 @@ export async function completeJson(opts: {
   });
   const body = await res.text();
   if (!res.ok) throw new PerplexityError(res.status, body);
-  let j: { choices?: { message?: { content?: string } }[]; search_results?: { url?: string; title?: string }[]; citations?: unknown[] };
+  let j: { choices?: { message?: { content?: string }; finish_reason?: string }[]; search_results?: { url?: string; title?: string }[]; citations?: unknown[] };
   try {
     j = JSON.parse(body);
   } catch {
@@ -121,7 +121,7 @@ export async function completeJson(opts: {
   const sources = Array.isArray(j.search_results)
     ? toSources(j.search_results)
     : (j.citations ?? []).filter((u): u is string => typeof u === "string").map((url) => ({ url, title: url }));
-  return { content: j.choices?.[0]?.message?.content ?? "", sources };
+  return { content: j.choices?.[0]?.message?.content ?? "", sources, truncated: j.choices?.[0]?.finish_reason === "length" };
 }
 
 const CHAT_ENDPOINT = "https://api.perplexity.ai/chat/completions";
