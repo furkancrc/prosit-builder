@@ -243,8 +243,10 @@ export function importFromXml(
     if (!el) return false;
     const fmt = p.numbered ? numFormats.get(`${p.numId}:${p.ilvl}`) : undefined;
     const decimal = fmt ? fmt !== "bullet" && fmt !== "none" : !!manual && !bullet;
-    // sous-élément numéroté : étape (numérotation décimale distincte du titre) ou point (puce de niveau 2)
-    if (p.numbered && (p.ilvl > 0 || (decimal && p.numId !== el.numId))) {
+    // sous-élément numéroté : étape (numérotation décimale distincte du titre) ou point (niveau plus profond que le titre).
+    // Le niveau se compare à celui du titre de l'élément, pas à 0 : dans un document Word écrit à la main, tous les
+    // éléments du plan peuvent être au niveau 1 d'une même liste, ce sont alors des éléments frères, pas des étapes.
+    if (p.numbered && (p.ilvl > el.rawLevel || (decimal && p.numId !== el.numId))) {
       if (decimal) (el.etapes ??= []).push(p.text);
       else (el.points ??= []).push(parsePoint(p.text));
       return true;

@@ -372,3 +372,51 @@ describe("import d'un retour détaillé (justifications et plan structuré en re
     expect(r.content.realisation).toEqual([expect.objectContaining({ text: "Créer les dossiers partagés", etapes: ["Préparer le serveur", "Créer l'arborescence"] })]);
   });
 });
+
+describe("import d'un plan d'action écrit à la main dans Word", () => {
+  // « Prosit Aller -5.docx » : tous les éléments du plan sont au niveau 1 d'une même liste (numId 2, ilvl 1)
+  const flat = doc([
+    p("Titre1", "Plan d’action"),
+    p("Titre2", "Etude :"),
+    p("Paragraphedeliste", "Se renseigner sur la DMZ et comment l’implémenter ", { id: 2, lvl: 1 }),
+    p("Paragraphedeliste", "Comprendre le fonctionnement du FireWall (logiciel, matériel, installation)", { id: 2, lvl: 1 }),
+    p("Paragraphedeliste", "Lister les différentes menaces", { id: 2, lvl: 1 }),
+    p("Paragraphedeliste", "Comprendre le principe de la RGPD ", { id: 2, lvl: 1 }),
+    p("Titre2", "Réalisation :"),
+    p("Paragraphedeliste", "Mettre en place le firewall", { id: 2, lvl: 1 }),
+    p("Paragraphedeliste", "Mettre en place une DMZ", { id: 2, lvl: 1 }),
+    p("Paragraphedeliste", "Tester la sécurité mise en place", { id: 2, lvl: 1 }),
+  ]);
+  const items = (r: { content: Content }, k: string) => r.content[k] as { text: string; etapes?: string[]; points?: unknown[] }[];
+
+  it("garde chaque élément frère comme un élément du plan, pas comme une étape du premier", () => {
+    const r = importFromXml(flat, "aller", new Map(), new Map(), new Map([["2:1", "bullet"]]));
+    expect(items(r, "etude").map((i) => i.text)).toEqual([
+      "Se renseigner sur la DMZ et comment l’implémenter",
+      "Comprendre le fonctionnement du FireWall (logiciel, matériel, installation)",
+      "Lister les différentes menaces",
+      "Comprendre le principe de la RGPD",
+    ]);
+    expect(items(r, "realisation").map((i) => i.text)).toEqual(["Mettre en place le firewall", "Mettre en place une DMZ", "Tester la sécurité mise en place"]);
+    expect(items(r, "etude").every((i) => !i.etapes && !i.points)).toBe(true);
+  });
+
+  it("garde le même résultat avec une numérotation décimale au niveau 1", () => {
+    const r = importFromXml(flat, "aller", new Map(), new Map(), new Map([["2:1", "decimal"]]));
+    expect(items(r, "etude")).toHaveLength(4);
+    expect(items(r, "realisation")).toHaveLength(3);
+  });
+
+  it("reconnaît toujours les sous-éléments plus profonds que le titre", () => {
+    const nested = doc([
+      p("Titre2", "Réalisation :"),
+      p("Paragraphedeliste", "Mettre en place le firewall", { id: 2, lvl: 1 }),
+      p("Paragraphedeliste", "Définir les règles", { id: 2, lvl: 2 }),
+      p("Paragraphedeliste", "Tester", { id: 2, lvl: 2 }),
+      p("Paragraphedeliste", "Documenter", { id: 2, lvl: 1 }),
+    ]);
+    const r = importFromXml(nested, "aller", new Map(), new Map(), new Map([["2:1", "bullet"], ["2:2", "bullet"]]));
+    expect(items(r, "realisation").map((i) => i.text)).toEqual(["Mettre en place le firewall", "Documenter"]);
+    expect(items(r, "realisation")[0].points).toHaveLength(2);
+  });
+});
