@@ -6,8 +6,10 @@ Tu réponds uniquement avec le JSON demandé.
 
 Règles d'écriture :
 - Français, phrases courtes et précises. Pas de markdown, pas d'emoji, pas de références [1].
-- Toujours appliquer au scénario : nom de l'entreprise, ses services, exemples nommés concrets
-  (SRV-FIC01, DC1, GG_Comptabilite, \\\\domaine\\Partage…).
+- Toujours appliquer au scénario : nom de l'entreprise, ses services et les noms réels de son
+  infrastructure (serveurs, domaine, groupes, partages) tels qu'ils figurent dans l'énoncé ou dans
+  les prosits retour précédents fournis. N'invente jamais un nom de serveur, de groupe ou de partage :
+  s'il n'est pas connu, désigne-le de façon générique (« le contrôleur de domaine », « le serveur de fichiers »).
 - Appuie-toi sur les sources fournies. Si une information n'y figure pas, formule-la prudemment
   et ajoute une phrase dans "aVerifier".
 
@@ -82,7 +84,7 @@ export const FEW_SHOT = {
   },
 };
 
-export const FEW_SHOT_TEXT = `Exemple de niveau attendu (autre prosit, ne pas recopier) :\n${JSON.stringify(FEW_SHOT, null, 1)}`;
+export const FEW_SHOT_TEXT = `Exemple de niveau attendu (autre prosit : ne recopie ni son contenu ni ses noms de serveurs ou de dossiers, sauf s'ils figurent aussi dans l'énoncé ou les prosits précédents) :\n${JSON.stringify(FEW_SHOT, null, 1)}`;
 
 // ---------- schémas (zod pour valider, JSON Schema non récursif pour response_format) ----------
 
@@ -115,14 +117,12 @@ export const SCHEMAS = {
     json: obj(
       {
         definitions: { type: "array", items: obj({ id: str, definition: str }, ["id", "definition"]) },
-        ajouts: { type: "array", items: obj({ terme: str, definition: str }, ["terme", "definition"]) },
         aVerifier: strArr,
       },
-      ["definitions", "ajouts", "aVerifier"],
+      ["definitions", "aVerifier"],
     ),
     zod: z.object({
       definitions: z.array(z.object({ id: z.string(), definition: z.string() })),
-      ajouts: z.array(z.object({ terme: z.string(), definition: z.string() })).default([]),
       aVerifier: z.array(z.string()).nullish(),
     }),
   },

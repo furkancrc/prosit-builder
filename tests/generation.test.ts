@@ -139,7 +139,6 @@ function fakeModel(overrides: Partial<Record<string, unknown[]>> = {}): { call: 
         { id: "motsCles:k1", definition: "Network Attached Storage : stockage relié au réseau." },
         { id: "motsCles:k2", definition: "Objectifs de perte et de durée d'interruption maximales." },
       ],
-      ajouts: [{ terme: "Panne matérielle", definition: "Défaillance d'un composant physique." }, { terme: "nas", definition: "doublon" }],
       aVerifier: [],
     },
     hypotheses: {
@@ -158,10 +157,16 @@ function fakeModel(overrides: Partial<Record<string, unknown[]>> = {}): { call: 
       aVerifier: [],
     },
   };
-  const call: ModelCaller = async (key) => {
+  const call: ModelCaller = async (key, prompt) => {
     calls.push(key);
     const q = queues[key];
-    const json = q?.length ? q.shift() : defaults[key];
+    let json = q?.length ? q.shift() : defaults[key];
+    // comme le vrai modèle, les définitions reprennent les identifiants donnés dans le prompt (« motsCles:k1-m | NAS »)
+    if (key === "definitions" && !q?.length) {
+      const byTerm = new Map((defaults.definitions as { definitions: { id: string; definition: string }[] }).definitions.map((d) => [d.id.split(":")[1], d.definition]));
+      const lines = [...prompt.matchAll(/^((?:motsCles|motsInconnus):(\S+)) \| (.+)$/gm)];
+      json = { definitions: lines.map((m) => ({ id: m[1], definition: byTerm.get(m[2].replace(/-m$/, "")) ?? `Définition de ${m[3]}.` })), aVerifier: [] };
+    }
     return { json, sources: [{ url: "https://learn.microsoft.com/x", title: "X" }] };
   };
   return { call, calls };
@@ -186,7 +191,8 @@ describe("runGeneration", () => {
     expect(calls).toEqual(["relecture", "definitions", "hypotheses", "etude", "realisation", "tests"]);
     expect(fields.contexte).toBe("NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles.");
     const mots = fields.motsCles as ListItem[];
-    expect(mots.map((m) => m.text)).toEqual(["NAS", "RPO/RTO", "Panne matérielle"]); // doublon « nas » ignoré
+    expect(mots.map((m) => m.text)).toEqual(["NAS", "RPO/RTO"]); // aucun mot clé ajouté par l'IA
+    expect(mots.every((m) => m.detail)).toBe(true);
     const pistes = fields.pistes as ListItem[];
     expect(pistes[0]).toMatchObject({ status: "partial", detail: "C'est partiellement vrai : le cloud apporte la copie hors site." });
     expect(pistes[1].status).toBe("valid");

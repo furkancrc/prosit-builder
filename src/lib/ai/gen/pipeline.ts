@@ -4,7 +4,8 @@ import type { HelpLink } from "../../sources";
 import { autoFix, dedupe, lintElement, textIssues, type ElementKind, type GenElement } from "./lint";
 import { FEW_SHOT_TEXT, SCHEMAS, SYSTEM_PROMPT, type SchemaKey } from "./prompts";
 import { acceptCorrection, cleanGenerated, fixSpaces, jaccard, normalize, polish, withPartialPrefix } from "./text";
-import { isManual, stamp } from "./item";
+import { isManual, isManualPlan, stamp } from "./item";
+import { coverageIssues } from "./lint";
 
 /**
  * Génération du prosit retour, section par section. L'IA n'écrit que du contenu (JSON validé) ;
@@ -41,6 +42,8 @@ export interface GenInput {
   only?: { field: "etude" | "realisation"; itemId: string };
   model?: string;
   concurrency?: number;
+  /** Prosits retour précédents du même bloc (infrastructure déjà en place), en texte. */
+  history?: string;
 }
 
 const STATUS: Record<string, PisteStatus> = { validee: "valid", partielle: "partial", non_validee: "invalid" };
@@ -161,6 +164,16 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
       "Plan d'action (titres, pour éviter les redites entre éléments) :",
       planTitles(),
       "",
+      ...(input.history?.trim()
+        ? [
+            "Prosits retour précédents du même bloc (même entreprise : l'infrastructure décrite ici est déjà en place ;",
+            "réutilise exactement ces noms de serveurs, domaine, groupes et partages, et pars de cet existant) :",
+            "<<<",
+            input.history.trim(),
+            ">>>",
+            "",
+          ]
+        : []),
       "Ressources fournies par l'école (sources prioritaires) :",
       sourcesText,
       "",
@@ -215,18 +228,14 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
     try {
       const terms: { id: string; terme: string }[] = [];
       for (const key of ["motsCles", "motsInconnus"]) for (const it of list(key)) if (force || !isManual(it)) terms.push({ id: `${key}:${it.id}`, terme: it.text });
-      const all = [...list("motsCles"), ...list("motsInconnus")].map((i) => i.text);
       const prompt = [
         context(),
         "",
         "Tâche : rédige la définition de chaque terme ci-dessous (id | terme). Garde le même id.",
+        "N'ajoute aucun autre terme : la liste est celle du groupe.",
         ...terms.map((t) => `${t.id} | ${t.terme}`),
-        "",
-        `Puis propose dans « ajouts » 0 à 5 termes importants de l'énoncé qui ne figurent pas déjà dans cette liste : ${all.join(", ") || "(vide)"}.`,
       ].join("\n");
-      const { value, errors } = await callChecked("definitions", prompt, "Définitions", (v) =>
-        [...v.definitions.flatMap((d) => textIssues(`définition ${d.id}`, d.definition)), ...v.ajouts.flatMap((a) => textIssues(`ajout ${a.terme}`, a.definition))],
-      );
+      const { value, errors } = await callChecked("definitions", prompt, "Définitions", (v) => v.definitions.flatMap((d) => textIssues(`définition ${d.id}`, d.definition)));
       if (errors.length) flag("Définitions", `corrigé automatiquement : ${errors.join(" ; ")}`);
       const defs = new Map(value.definitions.map((d) => [d.id, polish(d.definition)]));
       const byTerm = new Map<string, string>();
@@ -248,15 +257,8 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
           }),
         );
       }
-      const existing = new Set(all.map(normalize));
-      const ajouts = dedupe(value.ajouts.filter((a) => a.terme.trim() && !existing.has(normalize(a.terme))), (a) => a.terme, 0.8).kept.slice(0, 5);
-      if (ajouts.length)
-        setField("motsCles", [
-          ...(content.motsCles as ListItem[]),
-          ...ajouts.map((a, k) => stamp({ id: `gen-${Date.now().toString(36)}-${k}`, text: cleanGenerated(a.terme), level: 0, detail: polish(a.definition) })),
-        ]);
       for (const v of value.aVerifier ?? []) flag("Définitions", v);
-      step("definitions", "done", `${defs.size} définition(s)${ajouts.length ? `, ${ajouts.length} terme(s) ajouté(s)` : ""}`);
+      step("definitions", "done", `${defs.size} définition(s)`);
     } catch (e) {
       step("definitions", "error", (e as Error).message);
       flag("Définitions", `étape en échec (${(e as Error).message})`);
@@ -316,10 +318,17 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
     const kind: ElementKind = field;
     const id = `${field}:${it.id}`;
     const where = `${field === "etude" ? "Étude" : "Réalisation"} « ${it.text} »`;
-    if (!force && isManual(it)) {
-      step(id, "skipped", "modifié à la main (Forcer pour écraser)");
+    if (!force && isManualPlan(it)) {
+      step(id, "skipped", "description, points ou intérêt écrits à la main (Forcer pour écraser)");
       return;
     }
+    // Sous-parties prévues par le groupe : étapes déjà notées sous l'élément (avant toute génération)
+    // et sous-éléments de la liste. Elles doivent toutes être traitées, puis sont fondues dans l'élément.
+    const all = content[field] as ListItem[];
+    const at = all.findIndex((x) => x.id === it.id);
+    const children: ListItem[] = [];
+    for (let k = at + 1; k < all.length && all[k].level > 0; k++) children.push(all[k]);
+    const subParts = [...(it.genHash ? [] : (it.etapes ?? [])), ...children.map((c) => c.text)].map((s) => s.trim()).filter(Boolean);
     step(id, "running");
     try {
       const prompt = [
@@ -327,20 +336,40 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
         "",
         `Tâche : rédige le détail de l'élément ${field === "etude" ? "d'étude" : "de réalisation"} « ${it.text} ».`,
         field === "realisation"
-          ? "Donne description et etapes ; points, tableau et interet seulement s'ils apportent quelque chose."
-          : "Donne description, 3 à 5 points, interet ; tableau seulement s'il clarifie.",
+          ? "Explique comment le faire : concrètement (console, menu, réglages) quand l'outil est connu par l'énoncé, les ressources ou les prosits précédents, sinon la démarche théorique. Donne description et etapes ; points, tableau et interet seulement s'ils apportent quelque chose."
+          : "Explique la notion et comment elle s'applique à l'entreprise du scénario. Donne description, 3 à 5 points, interet ; tableau seulement s'il clarifie.",
+        ...(subParts.length
+          ? [
+              "Sous-parties prévues par le groupe pour cet élément, à traiter toutes, dans cet ordre :",
+              ...subParts.map((s, k) => `${k + 1}) ${s}`),
+              field === "realisation"
+                ? "Chaque sous-partie devient une ou plusieurs étapes."
+                : "Chaque sous-partie devient un point (label de 1 à 5 mots qui la nomme) ou une ligne du tableau.",
+            ]
+          : []),
         "Ne répète pas le contenu des autres éléments du plan.",
       ].join("\n");
       const key = field === "etude" ? "etude" : "realisation";
-      const { value, errors } = await callChecked(key, prompt, where, (v) => lintElement(toElement(v), kind));
+      const { value, errors } = await callChecked(key, prompt, where, (v) => [...lintElement(toElement(v), kind), ...coverageIssues(toElement(v), subParts)]);
       let el = toElement(value);
       if (errors.length) {
         const fixed = autoFix(el, kind);
         el = fixed.el;
         flag(where, `corrigé automatiquement après relance : ${[...errors, ...fixed.notes].join(" ; ")}`);
       } else el = autoFix(el, kind).el; // nettoyage (markdown résiduel, espaces) sans note
+      // sous-parties toujours absentes : remises telles quelles pour ne rien perdre du plan du groupe
+      const missing = subParts.filter((s) => coverageIssues(el, [s]).length);
+      if (missing.length) {
+        if (kind === "realisation") el = { ...el, etapes: [...(el.etapes ?? []), ...missing] };
+        else el = { ...el, points: [...(el.points ?? []), ...missing.map((s) => ({ label: s, text: "à compléter." }))] };
+        flag(where, `sous-partie(s) du groupe non développée(s), reprise(s) telle(s) quelle(s) : ${missing.join(" ; ")}`);
+      }
       for (const v of value.aVerifier ?? []) flag(where, v);
-      patchItem(field, it.id, (cur) => stamp(applyElement(cur, el)));
+      const childIds = new Set(children.map((c) => c.id));
+      setField(
+        field,
+        (content[field] as ListItem[]).filter((x) => !childIds.has(x.id)).map((x) => (x.id === it.id ? stamp(applyElement(x, el)) : x)),
+      );
       step(id, "done");
     } catch (e) {
       step(id, "error", (e as Error).message);

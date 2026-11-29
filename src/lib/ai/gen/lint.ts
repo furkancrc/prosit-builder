@@ -1,5 +1,21 @@
 import { cleanGenerated, jaccard, normalize, wordCount } from "./text";
 
+/** Mots trop génériques pour dire si une sous-partie est traitée (verbes de consigne, « principe »…). */
+const STOP = new Set(
+  "les des une pour avec dans sur par aux est sont mise mettre place faire comprendre savoir comment lister tester definir identifier analyser etudier differentes differents principe fonctionnement notion".split(
+    " ",
+  ),
+);
+/** Équivalents courants : un terme anglais et sa traduction comptent pour le même mot. */
+const SYNONYMS: [string, string][] = [
+  ["pare feu", "firewall"],
+  ["pare feux", "firewall"],
+  ["logiciel malveillant", "malware"],
+  ["rancongiciel", "ransomware"],
+  ["hameconnage", "phishing"],
+];
+const withSynonyms = (s: string) => SYNONYMS.reduce((acc, [fr, en]) => (acc.includes(fr) ? `${acc} ${en}` : acc), s);
+
 /**
  * Contrôles déterministes du contenu renvoyé par l'IA, avant de l'écrire dans le prosit.
  * Une erreur déclenche une seule relance de l'élément ; si elle persiste, autoFix corrige ce qui peut l'être.
@@ -164,4 +180,30 @@ export function autoFix(el: GenElement, kind: ElementKind): { el: GenElement; no
     },
     notes,
   };
+}
+
+/**
+ * Sous-parties prévues par le groupe et absentes de l'élément généré : une sous-partie est traitée si la
+ * bonne part (40 %) de ses mots significatifs se retrouvent dans la description, un point, une étape ou le tableau.
+ */
+export function coverageIssues(el: GenElement, subParts: string[]): string[] {
+  const pool = withSynonyms(normalize(
+    [
+      el.description,
+      ...(el.points ?? []).map((p) => `${p.label} ${p.text}`),
+      ...(el.etapes ?? []),
+      ...(el.tableau ? [...el.tableau.entetes, ...el.tableau.lignes.flat()] : []),
+    ].join(" "),
+  ));
+  const words = new Set(pool.split(" "));
+  const has = (w: string) => words.has(w) || (w.length > 5 && pool.includes(w.slice(0, -1)));
+  return subParts
+    .filter((s) => {
+      const ws = withSynonyms(normalize(s))
+        .split(" ")
+        .filter((w) => w.length >= 4 && !STOP.has(w));
+      if (!ws.length) return false;
+      return ws.filter(has).length / ws.length < 0.4;
+    })
+    .map((s) => `sous-partie du groupe non traitée : « ${s} »`);
 }

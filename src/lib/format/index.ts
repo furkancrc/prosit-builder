@@ -73,6 +73,16 @@ function formatPlainList(items: ListItem[], withDetail: boolean): ListItem[] {
     .filter((i) => i.text || i.detail || i.blocks?.length);
 }
 
+/** AAV : « [n] » d'importance gardé en tête, le reste nettoyé comme une liste simple. */
+function formatAav(items: ListItem[]): ListItem[] {
+  return items.map((i) => {
+    const m = i.text.match(/^\s*(\[\d{1,2}\])\s*(.*)$/s);
+    if (!m) return formatPlainList([i], false)[0] ?? i;
+    const [cleaned] = formatPlainList([{ ...i, text: m[2] }], false);
+    return cleaned ? { ...cleaned, text: `${m[1]} ${cleaned.text}`.trim() } : { ...i, text: m[1] };
+  });
+}
+
 /**
  * Formateur déterministe d'un prosit (aller ou retour) : fonction pure, sans réseau ni IA.
  * Même entrée → même sortie ; appliquer deux fois ne change plus rien (idempotent).
@@ -89,6 +99,9 @@ export function formatProsit(content: Content, type: DocType): Content {
     } else if (Array.isArray(v)) {
       let items = v;
       if (f.plan) items = formatPlanList(items, f.key === "realisation" ? "realisation" : "etude");
+      // AAV : l'importance « [3] » en tête n'est pas une référence de citation, elle est gardée ;
+      // le statut (acquis ou non) est celui choisi par l'étudiant, sans autre traitement
+      else if (f.key === "objectifs") items = formatAav(items);
       else if (f.status) items = formatHypotheses(formatPlainList(items, false));
       // pistes de l'aller (pas de statut ni de justification) : symboles retirés et doublons fusionnés,
       // « hypothèse → précision » reste sur une seule ligne

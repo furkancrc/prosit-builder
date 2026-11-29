@@ -196,7 +196,9 @@ export const RETOUR_TEMPLATE: TemplateDef = {
           kind: "list",
           heading: false,
           style: "bullet",
-          // pas de statut coloré : le nombre entre crochets est l'importance de l'acquis (ex. « [3] … »)
+          // le nombre entre crochets est l'importance de l'acquis (« [3] … ») ; le statut coloré dit
+          // s'il est acquis (vert), partiellement (orange) ou pas (rouge), choisi par l'étudiant
+          status: true,
           detail: "Commentaire",
           placeholder: "[3] Schématiser le SI avec un logiciel adapté",
         },
@@ -302,6 +304,25 @@ function textKey(s: string): string {
     .trim();
 }
 
+const ARTICLES = new Set(["le", "la", "les", "l", "un", "une", "des", "de", "du", "d"]);
+/** Clé sans articles ni espaces (comparaison de deux orthographes d'un même texte). */
+const compactKey = (k: string) =>
+  k
+    .split(" ")
+    .filter((w) => !ARTICLES.has(w))
+    .join("");
+
+/** Distance de Levenshtein (deux lignes de la matrice). */
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
 /**
  * Deux éléments parlent-ils de la même chose ? Même texte normalisé, l'un qui prolonge l'autre
  * (« Routeur » / « Routeur : équipement… »), ou mots très largement communs (petite reformulation).
@@ -313,6 +334,11 @@ export function sameItem(a: string, b: string): boolean {
   if (ka === kb) return true;
   const [short, long] = ka.length <= kb.length ? [ka, kb] : [kb, ka];
   if (short.length >= 6 && long.startsWith(short + " ")) return true;
+  // correction d'orthographe du même texte (« Cyber-attaque » / « Cyberattaque », « la RGPD » / « le RGPD »,
+  // « sensibilisé » / « sensibiliser ») : mêmes lettres sans articles ni espaces, à une ou deux fautes près
+  const ca = compactKey(ka);
+  const cb = compactKey(kb);
+  if (ca.length >= 8 && cb.length >= 8 && (ca === cb || 1 - editDistance(ca, cb) / Math.max(ca.length, cb.length) >= 0.9)) return true;
   const wa = new Set(ka.split(" ").filter((w) => w.length > 2));
   const wb = new Set(kb.split(" ").filter((w) => w.length > 2));
   if (wa.size < 3 || wb.size < 3) return false;

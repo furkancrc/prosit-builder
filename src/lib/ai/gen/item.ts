@@ -40,6 +40,16 @@ export function isManual(it: ListItem): boolean {
   return !it.genHash || it.genHash !== itemHash(it);
 }
 
+/**
+ * Élément du plan d'action à ne pas toucher sans « Forcer » : contenu généré puis retouché, ou rédaction
+ * à la main (description, points, intérêt, tableau). Des étapes seules, sans génération, sont le plan
+ * prévu par le groupe : la génération les reprend et les développe.
+ */
+export function isManualPlan(it: ListItem): boolean {
+  if (it.genHash) return it.genHash !== itemHash(it);
+  return !!(it.description?.trim() || it.points?.length || it.interet?.trim() || it.blocks?.length || it.detail?.trim());
+}
+
 /** Marque un élément comme écrit par la génération (empreinte de son contenu actuel). */
 export function stamp(it: ListItem): ListItem {
   const { genHash: _old, ...rest } = it;

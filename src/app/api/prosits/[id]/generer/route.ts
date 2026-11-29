@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handle, jsonError } from "@/lib/api";
-import { getDocuments, getEnonce, getGeneration, getProsit, setEnonce, setGeneration } from "@/lib/db";
+import { getDocuments, getEnonce, getGeneration, getProsit, listProsits, setEnonce, setGeneration } from "@/lib/db";
+import { mergeAllerIntoRetour } from "@/lib/templates";
+import { pickPrevious, retourSummary } from "@/lib/ai/gen/history";
 import { effectiveMeta } from "@/lib/meta";
 import { assistantConfig, completeJson, PerplexityError } from "@/lib/ai/perplexity";
 import { GEN_SECTIONS, runGeneration, type GenEvent, type ModelCaller } from "@/lib/ai/gen/pipeline";
@@ -67,6 +69,7 @@ export function POST(req: Request, { params }: Ctx) {
     if (!aller || !retour) return jsonError(404, "Documents introuvables");
     const base = Object.fromEntries(META_KEYS.map((k) => [k, prosit[k] ?? ""])) as Meta;
     const domains = searchDomains(prosit.liensAide);
+    const history = previousRetours(prosit);
 
     const call: ModelCaller = async (key, prompt) => {
       const s = SCHEMAS[key];
@@ -102,6 +105,7 @@ export function POST(req: Request, { params }: Ctx) {
               force: body.force,
               only: body.only,
               model: cfg.model,
+              history,
             },
             call,
             (e: GenEvent) => send(e),
@@ -131,4 +135,21 @@ export function POST(req: Request, { params }: Ctx) {
     });
     return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
   });
+}
+
+/**
+ * Prosits retour précédents du même bloc (même entreprise) : leur plan d'action décrit l'infrastructure
+ * déjà en place, que la génération doit reprendre au lieu d'inventer des noms.
+ */
+function previousRetours(current: NonNullable<ReturnType<typeof getProsit>>): string {
+  const parts: string[] = [];
+  for (const p of pickPrevious(current, listProsits())) {
+    const docs = getDocuments(p.id);
+    const aller = docs.find((d) => d.type === "aller")?.content ?? {};
+    const retour = docs.find((d) => d.type === "retour")?.content ?? {};
+    const content = mergeAllerIntoRetour(aller, retour).content;
+    const summary = retourSummary(p, content);
+    if (summary.split("\n").length > 2) parts.push(summary);
+  }
+  return parts.join("\n\n").slice(0, 14000);
 }
