@@ -351,3 +351,41 @@ describe("stripDefinitionEcho", () => {
     expect(stripDefinitionEcho("Zone réseau séparée.", "DMZ")).toBe("Zone réseau séparée.");
   });
 });
+
+describe("« Mettre en forme » ne change pas la protection des éléments générés", () => {
+  it("un élément du plan généré reste « généré » après le formateur, mais une vraie retouche reste détectée", async () => {
+    const { formatProsit } = await import("@/lib/format");
+    const { applyElement } = await import("@/lib/ai/gen/pipeline");
+    const { isManualPlan, stamp: st, itemHash } = await import("@/lib/ai/gen/item");
+    const generated = st(
+      applyElement(
+        { id: "e1", text: "Comprendre la DMZ.", level: 0 },
+        {
+          description: "La DMZ est une zone tampon entre Internet et le réseau interne.",
+          points: [{ label: "Pare-feu", text: "filtre les flux entre les zones." }, { label: "Portail web", text: "exposé sans ouvrir le réseau interne." }, { label: "Segmentation", text: "limite la propagation." }],
+          tableau: { entetes: ["Zone", "Rôle"], lignes: [["DMZ", "Services exposés"], ["LAN", "Postes et serveurs"]] },
+          etapes: ["Ouvrir la console du pare-feu.", "Créer la zone DMZ."],
+          interet: "Le portail client est accessible sans exposer le réseau interne.",
+        },
+      ),
+    );
+    expect(isManualPlan(generated)).toBe(false);
+    const formatted = (formatProsit({ etude: [generated], motsCles: [] }, "retour").etude as ListItem[])[0];
+    expect(formatted.points![0].texte).toBe("Filtre les flux entre les zones."); // le formateur a bien réécrit le texte
+    expect(isManualPlan(formatted)).toBe(false); // …sans que l'élément passe pour retouché
+    expect(isManual(formatted)).toBe(false);
+    // une retouche réelle (autre contenu) est toujours détectée
+    expect(isManualPlan({ ...formatted, description: "Ma propre description de la DMZ." })).toBe(true);
+    expect(isManualPlan({ ...formatted, points: [...formatted.points!, { label: "Ajout", texte: "un point de plus" }] })).toBe(true);
+    expect(isManualPlan({ ...formatted, status: "valid" })).toBe(true);
+    expect(itemHash(formatted).startsWith("v2:")).toBe(true);
+  });
+
+  it("reconnaît toujours un élément généré avec l'ancienne empreinte (texte exact)", async () => {
+    const { hash } = await import("@/lib/ai/gen/text");
+    const it: ListItem = { id: "p1", text: "La DMZ limite la propagation.", level: 0, status: "partial", detail: "C'est partiellement vrai : elle isole les services." };
+    const legacy = hash(JSON.stringify([it.detail, it.status, "", [], [], "", [], []]));
+    expect(isManual({ ...it, genHash: legacy })).toBe(false);
+    expect(isManual({ ...it, detail: "Autre texte.", genHash: legacy })).toBe(true);
+  });
+});
