@@ -128,3 +128,17 @@ export function hash(s: string): string {
   }
   return (h >>> 0).toString(36);
 }
+
+/**
+ * Définition renvoyée par l'IA : elle recopie parfois la ligne d'entrée (« motsInconnus:abc | DMZ | … »),
+ * l'identifiant et/ou le terme se retrouvaient alors dans le document. On les retire.
+ */
+export function stripDefinitionEcho(def: string, terme: string): string {
+  let s = def.trim().replace(/^[A-Za-z]+:[\w-]+\s*\|\s*/, "");
+  const t = terme.trim();
+  if (t && normalize(s.slice(0, t.length)) === normalize(t)) {
+    const rest = s.slice(t.length).replace(/^\s*(?:[|:–—-])\s*/, "");
+    if (rest !== s.slice(t.length) && rest) s = rest;
+  }
+  return s.trim();
+}

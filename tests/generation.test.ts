@@ -343,3 +343,11 @@ describe("maintien de connexion", () => {
     vi.useRealTimers();
   });
 });
+
+import { stripDefinitionEcho } from "../src/lib/ai/gen/text";
+describe("stripDefinitionEcho", () => {
+  it("retire l'id et le terme recopiés par l'IA", () => {
+    expect(stripDefinitionEcho("MotsInconnus:impmx2fo0ui0-m | DMZ : zone réseau séparée.", "DMZ")).toBe("zone réseau séparée.");
+    expect(stripDefinitionEcho("Zone réseau séparée.", "DMZ")).toBe("Zone réseau séparée.");
+  });
+});

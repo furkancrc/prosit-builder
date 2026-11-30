@@ -3,7 +3,7 @@ import { coerceContent, mergeAllerIntoRetour, RETOUR_TEMPLATE } from "../../temp
 import type { HelpLink } from "../../sources";
 import { autoFix, dedupe, lintElement, textIssues, type ElementKind, type GenElement } from "./lint";
 import { FEW_SHOT_TEXT, SCHEMAS, SYSTEM_PROMPT, type SchemaKey } from "./prompts";
-import { acceptCorrection, cleanGenerated, fixSpaces, jaccard, normalize, polish, withPartialPrefix } from "./text";
+import { acceptCorrection, cleanGenerated, fixSpaces, jaccard, normalize, polish, stripDefinitionEcho, withPartialPrefix } from "./text";
 import { isManual, isManualPlan, stamp } from "./item";
 import { coverageIssues } from "./lint";
 
@@ -268,7 +268,8 @@ export async function runGeneration(input: GenInput, call: ModelCaller, emit: (e
       ].join("\n");
       const { value, errors } = await callChecked("definitions", prompt, "Définitions", (v) => v.definitions.flatMap((d) => textIssues(`définition ${d.id}`, d.definition)));
       if (errors.length) flag("Définitions", `corrigé automatiquement : ${errors.join(" ; ")}`);
-      const defs = new Map(value.definitions.map((d) => [d.id, polish(d.definition)]));
+      const termById = new Map(terms.map((t) => [t.id, t.terme]));
+      const defs = new Map(value.definitions.map((d) => [d.id, polish(stripDefinitionEcho(d.definition, termById.get(d.id) ?? ""))]));
       const byTerm = new Map<string, string>();
       for (const t of terms) {
         const d = defs.get(t.id);
