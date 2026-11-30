@@ -36,7 +36,12 @@ export function AppHeader({ canLogout }: { canLogout: boolean }) {
   return (
     <header className="sticky top-0 z-30 bg-[#111] text-white">
       <div className="mx-auto flex h-14 max-w-[1700px] items-center gap-4 px-4">
-        <Link href="/" className="title-cesi text-lg leading-none sm:text-xl">
+        <Link href="/" className="title-cesi flex items-center gap-2.5 text-lg leading-none sm:text-xl">
+          <svg viewBox="0 0 32 32" className="h-7 w-7 shrink-0" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="var(--accent)" />
+            <path d="M10.5 25V7h8a5.25 5.25 0 0 1 0 10.5h-8" fill="none" stroke="var(--accent-fg)" strokeWidth="4" />
+            <rect x="18.5" y="21" width="5" height="5" fill="var(--accent-fg)" />
+          </svg>
           <span className="border-b-[3px] border-accent pb-0.5">Prosit Builder</span>
         </Link>
         <nav className="ml-auto flex items-center gap-1 text-sm">
