@@ -150,6 +150,8 @@ type DraftItem = {
   blocks: RichBlock[];
   /** Plan d'action : numérotation du titre et parties structurées lues sous l'élément. */
   numId?: string;
+  /** Titre écrit en paragraphe simple (sans puce ni numérotation) : les paragraphes simples suivants sont des éléments frères. */
+  plain?: boolean;
   description?: string[];
   points?: Point[];
   etapes?: string[];
@@ -253,6 +255,8 @@ export function importFromXml(
     }
     if (p.numbered || bullet || manual) return false;
     if (p.images.length || p.caption) return false;
+    // plan écrit à la main, sans puces : chaque paragraphe simple est un élément, pas la description du premier
+    if (el.plain && !isListStyle(p.style)) return false;
     // paragraphe sans puce sous l'élément : intérêt, sous-titre d'un groupe de points, ou description
     const interet = /^\s*(?:intérêts?|avantages?)\b[^:]{0,40}:\s*(.+)$/i.exec(p.text);
     const intro = /^(.{1,80}?)\s*:$/.exec(p.text.trim());
@@ -342,7 +346,8 @@ export function importFromXml(
     const prevItem = richTarget();
     // « Paragraphe de liste » sans puce, en retrait, sous un élément : suite de cet élément (justification, définition)
     const continuation = !!prevItem && isListStyle(p.style) && !p.numbered && !bullet && !manual && p.indent > 0;
-    const isItem = !continuation && (p.numbered || !!bullet || isListStyle(p.style) || !!manual);
+    const planSibling = !!field.plan && !!prevItem?.plain && !p.numbered && !bullet && !manual && !isListStyle(p.style);
+    const isItem = !continuation && (p.numbered || !!bullet || isListStyle(p.style) || !!manual || planSibling);
     // Prosit retour : un paragraphe simple sous un élément est un paragraphe de cet élément ;
     // le paragraphe de liste en retrait devient la définition / justification (tant qu'il n'y a pas de contenu riche)
     if (!isItem && prevItem) {
@@ -355,6 +360,7 @@ export function importFromXml(
     const text = prefix ? p.text.slice(prefix[0].length).trim() : p.text;
     if (!text) return;
     const item: DraftItem = { text, rawLevel: p.numbered ? p.ilvl : 0, blocks: [], numId: p.numId };
+    if (field.plan && !prefix && !p.numbered && !isListStyle(p.style)) item.plain = true;
     if (field.status) {
       // statut : symbole en tête, couleur / surlignage du texte
       const sym = (Object.keys(STATUS_META) as PisteStatus[]).find((st) => item.text.startsWith(STATUS_META[st].symbol));

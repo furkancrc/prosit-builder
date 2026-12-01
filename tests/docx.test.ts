@@ -390,6 +390,21 @@ describe("import d'un plan d'action écrit à la main dans Word", () => {
   ]);
   const items = (r: { content: Content }, k: string) => r.content[k] as { text: string; etapes?: string[]; points?: unknown[] }[];
 
+  it("sans puces ni numérotation : chaque ligne est un élément du plan", () => {
+    const plain = doc([
+      p("Titre1", "Plan d’action"),
+      p("Titre2", "Etude :"),
+      p("Normal", "Comprendre Docker et le principe de conteneurisation"),
+      p("Normal", "Comprendre les images"),
+      p("Titre2", "Réalisation :"),
+      p("Normal", "1 Lister les apps à conteneuriser"),
+      p("Normal", "2 Conteneuriser une application"),
+    ]);
+    const r = importFromXml(plain, "aller", new Map(), new Map(), new Map());
+    expect(items(r, "etude").map((i) => i.text)).toEqual(["Comprendre Docker et le principe de conteneurisation", "Comprendre les images"]);
+    expect(items(r, "realisation").map((i) => i.text)).toEqual(["1 Lister les apps à conteneuriser", "2 Conteneuriser une application"]);
+  });
+
   it("garde chaque élément frère comme un élément du plan, pas comme une étape du premier", () => {
     const r = importFromXml(flat, "aller", new Map(), new Map(), new Map([["2:1", "bullet"]]));
     expect(items(r, "etude").map((i) => i.text)).toEqual([
