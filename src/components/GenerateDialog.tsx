@@ -1,5 +1,6 @@
 "use client";
 
+import { DISABLED_HINT } from "@/lib/ai/provider";
 import { useEffect, useRef, useState } from "react";
 import { api, saveHelpLinks } from "@/lib/client-api";
 import { mergeLinks, parseBulkSources, sourceKind, type HelpLink, type ParsedSource, type SourceKind } from "@/lib/sources";
@@ -239,14 +240,14 @@ export function GenerateDialog(p: Props) {
           <span className="underline-accent">{single ? `Régénérer « ${single.label} »` : "Générer le retour"}</span>
         </h2>
         <p className="mb-4 text-xs text-muted">
-          Perplexity rédige le contenu section par section à partir de l’énoncé, du prosit aller et des sources ; la mise en page est faite sans IA. Les textes du groupe ne
+          L’IA rédige le contenu section par section à partir de l’énoncé, du prosit aller et des sources ; la mise en page est faite sans IA. Les textes du groupe ne
           sont corrigés que pour l’orthographe, les AAV ne sont jamais envoyés. Tout reste annulable avec Ctrl+Z.
           {info?.model && <> Modèle : <code>{info.model}</code>.</>}
         </p>
 
         {info && !info.enabled && (
           <p className="mb-4 rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
-            Génération désactivée : ajoute <code>PERPLEXITY_API_KEY</code> dans le fichier <code>.env</code> (ou dans Coolify), puis redémarre le serveur.
+            Génération désactivée : {DISABLED_HINT}
           </p>
         )}
 
@@ -263,7 +264,7 @@ export function GenerateDialog(p: Props) {
               />
               {pageSummary && <span className="mt-1 block text-xs">Détecté : {pageSummary}.</span>}
               <span className="mt-1 block text-xs text-muted">
-                Perplexity part de ton prosit aller (mots clés, hypothèses, plan d’action) et le complète avec l’énoncé et ces sources.
+                L’IA part de ton prosit aller (mots clés, hypothèses, plan d’action) et le complète avec l’énoncé et ces sources.
               </span>
             </label>
             {warnings.length > 0 && (

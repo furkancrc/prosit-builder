@@ -1,5 +1,24 @@
 # Documentation technique
 
+## Choisir son IA
+
+Deux possibilités, à régler dans `.env` (ou dans les variables d'environnement de Coolify), puis redémarrer :
+
+1. **Un service compatible OpenAI** : remplir `AI_BASE_URL`, `AI_MODEL` et, si le service en demande une, `AI_API_KEY`.
+
+| Service | `AI_BASE_URL` |
+|---|---|
+| OpenAI | `https://api.openai.com/v1` |
+| Mistral | `https://api.mistral.ai/v1` |
+| OpenRouter (nombreux modèles) | `https://openrouter.ai/api/v1` |
+| Ollama (en local, sans clé) | `http://localhost:11434/v1` (depuis Docker : l'adresse de la machine hôte, pas `localhost`) |
+
+`AI_MODEL` est le nom du modèle tel que le service l'écrit. Pour un autre service, consulter sa documentation « compatible OpenAI ».
+
+2. **Perplexity** : remplir seulement `PERPLEXITY_API_KEY`.
+
+Avec un service compatible OpenAI, il n'y a **ni recherche web ni liste de sources** : l'IA s'appuie sur le prosit, les liens d'aide lus par le serveur et ses propres connaissances. La génération demande du JSON : si le service refuse une option, l'application réessaie sans elle. Un petit modèle peut tout de même répondre de travers.
+
 ## Mise en forme automatique
 
 Le contenu généré par Perplexity (ou collé depuis ailleurs) est remis en forme par un **formateur déterministe** : `formatProsit` (`src/lib/format/`). C'est une fonction pure, sans réseau ni IA. La même entrée donne toujours la même sortie, et l'appliquer deux fois ne change plus rien. Il est appliqué :
@@ -78,6 +97,9 @@ Sauvegarde : `docker compose cp prosit-builder:/data/prosit.db ./prosit-backup.d
 | `SOFFICE_PATH` | non | Chemin de LibreOffice s'il n'est pas dans le `PATH` |
 | `PERPLEXITY_API_KEY` | non | Clé de l'API Perplexity pour l'assistant de rédaction |
 | `PERPLEXITY_MODEL` | non | Modèle Perplexity (défaut `perplexity/sonar`), utilisé par l'assistant et par « Générer le retour » |
+| `AI_BASE_URL` | non | Adresse d'un service compatible OpenAI ; prioritaire sur Perplexity |
+| `AI_API_KEY` | non | Clé de ce service |
+| `AI_MODEL` | oui avec `AI_BASE_URL` | Nom du modèle |
 | `COOKIE_SECURE` | non | `false` pour accepter le cookie en HTTP simple (test sans HTTPS) |
 
 ## Déployer sur Coolify

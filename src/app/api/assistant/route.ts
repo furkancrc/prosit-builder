@@ -4,7 +4,8 @@ import { handle, jsonError } from "@/lib/api";
 import { getProsit } from "@/lib/db";
 import { DocTypeSchema } from "@/lib/schema";
 import { prositContext } from "@/lib/ai/context";
-import { assistantConfig, PerplexityError, streamAgent } from "@/lib/ai/perplexity";
+import { assistantConfig, AiError, streamAgent } from "@/lib/ai/perplexity";
+import { DISABLED_HINT } from "@/lib/ai/provider";
 import { buildInstructions } from "@/lib/ai/prompt";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ const BodySchema = z.object({
 export function POST(req: Request) {
   return handle(async () => {
     const cfg = assistantConfig();
-    if (!cfg.enabled) return jsonError(503, "Assistant désactivé : ajoute PERPLEXITY_API_KEY dans .env puis redémarre le serveur.");
+    if (!cfg.enabled) return jsonError(503, `Assistant désactivé : ${DISABLED_HINT}`);
     const body = BodySchema.parse(await req.json());
     const prosit = getProsit(body.prositId);
     if (!prosit) return jsonError(404, "Prosit introuvable");
@@ -56,8 +57,8 @@ export function POST(req: Request) {
           send({ t: "done" });
         } catch (e) {
           if (!req.signal.aborted) {
-            if (!(e instanceof PerplexityError)) console.error(e);
-            send({ t: "error", error: e instanceof PerplexityError ? e.message : "Erreur pendant l'appel à Perplexity." });
+            if (!(e instanceof AiError)) console.error(e);
+            send({ t: "error", error: e instanceof AiError ? e.message : "Erreur pendant l'appel à l'IA." });
           }
         } finally {
           try {

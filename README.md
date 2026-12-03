@@ -47,7 +47,7 @@ docker compose up -d --build
 Deux choses sont facultatives en local :
 
 - **l'export PDF** demande LibreOffice ;
-- **l'assistant IA** demande une clé API Perplexity.
+- **l'assistant IA** fonctionne avec l'IA de ton choix ([comment la brancher](docs/TECHNIQUE.md#choisir-son-ia)).
 
 ## 🛠️ Sous le capot
 
@@ -57,7 +57,7 @@ Deux choses sont facultatives en local :
 | L'apparence | Tailwind CSS |
 | Les données | SQLite |
 | Les documents | `docx` et LibreOffice |
-| L'assistant | API Perplexity |
+| L'assistant | Perplexity ou toute API compatible OpenAI |
 | Les tests | Vitest |
 
 Pour aller plus loin (fonctionnement détaillé, configuration, mise en ligne avec Coolify) : [documentation technique](docs/TECHNIQUE.md).

@@ -312,7 +312,7 @@ ${add}` : add;
     setNotice(`Proposition de l’assistant ${mode === "append" ? "ajoutée à" : "mise à la place de"} « ${field.label} » (Ctrl+Z pour annuler).`);
   };
 
-  // ---------- « Générer le retour » (Perplexity, section par section) ----------
+  // ---------- « Générer le retour » (IA, section par section) ----------
 
   useEffect(() => {
     api<{ generation: GenerationInfo }>(`/api/prosits/${prositId}/generer`)
@@ -647,7 +647,7 @@ ${add}` : add;
             </button>
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
-            <button className={`btn ${assistantOpen ? "border-ink" : ""}`} onClick={() => setAssistantOpen((o) => !o)} title="Assistant de rédaction (Perplexity)" aria-pressed={assistantOpen}>
+            <button className={`btn ${assistantOpen ? "border-ink" : ""}`} onClick={() => setAssistantOpen((o) => !o)} title="Assistant de rédaction (IA)" aria-pressed={assistantOpen}>
               <IconSparkle /> <span className="hidden md:inline">Assistant</span>
             </button>
             <button className="btn" onClick={formatDocument} title="Mise en forme automatique : nettoie le texte, structure le plan d’action, fusionne les doublons (Ctrl+Z pour annuler)">
@@ -787,7 +787,7 @@ ${add}` : add;
               <button
                 className="btn btn-primary text-xs"
                 onClick={() => setGenRequest({})}
-                title="Coller la page Scenari du prosit : Perplexity complète l’aller (définitions, hypothèses, plan d’action, tests)"
+                title="Coller la page Scenari du prosit : l’IA complète l’aller (définitions, hypothèses, plan d’action, tests)"
               >
                 <IconSparkle /> Générer le retour
               </button>

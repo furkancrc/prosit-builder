@@ -1,5 +1,6 @@
 "use client";
 
+import { DISABLED_HINT, PROVIDER_LABEL, type AssistantConfig } from "@/lib/ai/provider";
 import { Fragment, useEffect, useImperativeHandle, useRef, useState, type RefObject } from "react";
 import { api, saveHelpLinks } from "@/lib/client-api";
 import { mergeLinks, parseBulkSources, type HelpLink } from "@/lib/sources";
@@ -70,11 +71,12 @@ interface Props {
 }
 
 /**
- * Assistant de rédaction (Perplexity). Rien n'est envoyé tant que l'étudiant ne pose pas de question
+ * Assistant de rédaction. Rien n'est envoyé tant que l'étudiant ne pose pas de question
  * ou ne clique pas sur une action ; le document entier et les liens d'aide sont joints à chaque demande.
  */
 export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksChange, focus, beforeAsk, onInsert, onApply, apiRef }: Props) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [aiName, setAiName] = useState("");
   const [linkInput, setLinkInput] = useState("");
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkStatus, setLinkStatus] = useState<Record<string, LinkStatus>>({});
@@ -88,8 +90,11 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
 
   useEffect(() => {
     if (!open || enabled !== null) return;
-    api<{ enabled: boolean }>("/api/assistant")
-      .then((r) => setEnabled(r.enabled))
+    api<AssistantConfig>("/api/assistant")
+      .then((r) => {
+        setEnabled(r.enabled);
+        setAiName(r.provider === "perplexity" ? PROVIDER_LABEL.perplexity : r.model);
+      })
       .catch(() => setEnabled(false));
   }, [open, enabled]);
 
@@ -254,7 +259,7 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
         <h2 className="title-cesi text-base">
           <span className="underline-accent">Assistant</span>
         </h2>
-        <span className="text-xs text-muted">Perplexity</span>
+        <span className="truncate text-xs text-muted">{aiName}</span>
         {messages.length > 0 && (
           <button className="btn btn-ghost ml-auto text-xs" onClick={() => setMessages([])} disabled={busy} title="Effacer la discussion">
             <IconTrash width={14} height={14} /> Effacer
@@ -314,7 +319,7 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
       <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
         {enabled === false && (
           <p className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-xs">
-            Assistant désactivé : ajoute <code>PERPLEXITY_API_KEY=…</code> dans le fichier <code>.env</code> du projet, puis redémarre le serveur.
+            Assistant désactivé : {DISABLED_HINT}
           </p>
         )}
         {messages.length === 0 && enabled !== false && (

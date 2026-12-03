@@ -9,6 +9,9 @@ services:
       # Mettre à "false" uniquement pour tester en HTTP sans TLS (ex. http://localhost)
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       # Assistant IA (optionnel)
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
       PERPLEXITY_API_KEY: ${PERPLEXITY_API_KEY:-}
       PERPLEXITY_MODEL: ${PERPLEXITY_MODEL:-}
     volumes:

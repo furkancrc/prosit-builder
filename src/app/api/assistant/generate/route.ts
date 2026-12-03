@@ -3,7 +3,8 @@ import { z } from "zod";
 import { handle, jsonError } from "@/lib/api";
 import { DocTypeSchema, PointSchema } from "@/lib/schema";
 import { prositContext } from "@/lib/ai/context";
-import { assistantConfig, completeJson, PerplexityError } from "@/lib/ai/perplexity";
+import { assistantConfig, completeJson, AiError } from "@/lib/ai/perplexity";
+import { DISABLED_HINT } from "@/lib/ai/provider";
 import { JSON_SCHEMAS, parseStructured, structuredSystem, structuredTask } from "@/lib/ai/structured";
 
 export const dynamic = "force-dynamic";
@@ -29,12 +30,12 @@ const BodySchema = z.object({
 
 /**
  * Génération structurée d'un élément (définition, justification d'hypothèse, élément du plan d'action).
- * Un seul appel à Perplexity en JSON imposé ; si la réponse n'est pas conforme, le parseur déterministe
+ * Un appel à l'IA en JSON imposé ; si la réponse n'est pas conforme, le parseur déterministe
  * prend le relais et la réponse porte un avertissement. Renvoie { patch, warning?, sources }.
  */
 export function POST(req: Request) {
   return handle(async () => {
-    if (!assistantConfig().enabled) return jsonError(503, "Assistant désactivé : ajoute PERPLEXITY_API_KEY dans .env puis redémarre le serveur.");
+    if (!assistantConfig().enabled) return jsonError(503, `Assistant désactivé : ${DISABLED_HINT}`);
     const body = BodySchema.parse(await req.json());
     const ctx = await prositContext(body.prositId, body.type, body.section);
     if (!ctx) return jsonError(404, "Prosit introuvable");
@@ -51,7 +52,7 @@ export function POST(req: Request) {
       const { patch, warning } = parseStructured(body.kind, content);
       return NextResponse.json({ patch, warning, sources });
     } catch (e) {
-      if (e instanceof PerplexityError) return jsonError(502, e.message);
+      if (e instanceof AiError) return jsonError(502, e.message);
       throw e;
     }
   });
