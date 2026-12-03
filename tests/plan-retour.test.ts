@@ -32,3 +32,16 @@ describe("plan d'action du retour", () => {
     expect(real(formatProsit({ realisation: items([titles[1], titles[0]]) }, "aller")).map((i) => i.text)).toEqual([titles[1], titles[0]]);
   });
 });
+
+describe("AAV enregistrés en un seul bloc", () => {
+  it("sont séparés à la mise en forme (aperçu et export), en gardant leur importance", () => {
+    const bloc = "[2] Décrire la virtualisation et la conteneurisation [2] Reconnaître les protocoles (SNMP) et structures (MIB) [3] Expérimenter la conteneurisation (Docker)";
+    const once = formatProsit({ objectifs: [{ id: "a", text: bloc, level: 0 }] }, "retour");
+    expect((once.objectifs as ListItem[]).map((i) => i.text)).toEqual([
+      "[2] Décrire la virtualisation et la conteneurisation",
+      "[2] Reconnaître les protocoles (SNMP) et structures (MIB)",
+      "[3] Expérimenter la conteneurisation (Docker)",
+    ]);
+    expect(formatProsit(once, "retour")).toEqual(once);
+  });
+});

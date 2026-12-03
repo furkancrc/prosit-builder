@@ -14,7 +14,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useRef, useState } from "react";
 import { listMarker, numberItems } from "@/lib/doc-model";
-import { moveItem, moveSibling, newItemId, pasteAav, shiftLevel } from "@/lib/list-ops";
+import { moveItem, moveSibling, newItemId, pasteAav, shiftLevel, splitAavItems } from "@/lib/list-ops";
 import { isManual } from "@/lib/ai/gen/item";
 import { MAX_LEVEL, STATUS_META, normalizeList, type ListItem, type PisteStatus } from "@/lib/schema";
 import type { ListStyle } from "@/lib/templates";
@@ -61,6 +61,16 @@ export function ListEditor({ items, style, onChange, placeholder, label, detailL
     }
     setFocusId(null);
   }, [focusId, items]);
+
+  // AAV restés en un seul bloc : séparés à l'ouverture, puis en quittant un champ (annulable)
+  const splitMerged = () => {
+    const next = splitAavItems(items);
+    if (next !== items) onChange(next);
+  };
+  useEffect(() => {
+    if (splitPaste) splitMerged();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -121,7 +131,7 @@ export function ListEditor({ items, style, onChange, placeholder, label, detailL
   };
 
   return (
-    <div>
+    <div onBlur={splitPaste ? splitMerged : undefined}>
       <DndContext id={`dnd-${label}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
           <ol className="space-y-1" aria-label={label}>

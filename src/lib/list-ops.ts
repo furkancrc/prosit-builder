@@ -61,6 +61,20 @@ export function splitAav(text: string): string[] {
 }
 
 /**
+ * Éléments contenant plusieurs AAV à la suite (liste déjà enregistrée en un bloc, glisser-déposer…) :
+ * un élément par AAV, le premier gardant le statut et le commentaire. Même tableau si rien à séparer.
+ */
+export function splitAavItems(items: ListItem[]): ListItem[] {
+  const out = items.flatMap((it) => {
+    const [first, ...others] = splitAav(it.text);
+    if (!others.length) return [it];
+    // identifiants dérivés : le découpage donne le même résultat à chaque appel
+    return [{ ...it, text: first }, ...others.map((text, k) => ({ id: `${it.id}-${k + 1}`, text, level: it.level }))];
+  });
+  return out.length === items.length ? items : out;
+}
+
+/**
  * Collage de plusieurs AAV dans l'élément `i` (sélection `start`–`end`) : un élément par AAV.
  * L'élément d'origine garde son statut et son commentaire. `null` s'il n'y a qu'un seul AAV :
  * le collage normal suffit.

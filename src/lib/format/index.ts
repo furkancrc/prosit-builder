@@ -2,6 +2,7 @@ import type { Content, DocType, ListItem } from "../schema";
 import { ALLER_TEMPLATE, RETOUR_TEMPLATE, allFields, coerceContent, getTemplate, tidyRetourPlan } from "../templates";
 import { formatHypotheses } from "./hypotheses";
 import { formatPlanList, parsePoint } from "./plan";
+import { splitAavItems } from "../list-ops";
 import { cleanMultiline, cleanText, normalizeSpaces, textKey } from "./text";
 
 export { parsePlanText, parsePoint, formatPlanList, hasPlanContent, type ElementPlan } from "./plan";
@@ -78,7 +79,7 @@ function formatPlainList(items: ListItem[], withDetail: boolean): ListItem[] {
 
 /** AAV : « [n] » d'importance gardé en tête, le reste nettoyé comme une liste simple. */
 function formatAav(items: ListItem[]): ListItem[] {
-  return items.map((i) => {
+  return splitAavItems(items).map((i) => {
     const m = i.text.match(/^\s*(\[\d{1,2}\])\s*(.*)$/s);
     if (!m) return formatPlainList([i], false)[0] ?? i;
     const [cleaned] = formatPlainList([{ ...i, text: m[2] }], false);
