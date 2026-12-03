@@ -49,6 +49,30 @@ export function moveSibling(items: ListItem[], i: number, dir: 1 | -1): ListItem
   return moveItem(items, i, end);
 }
 
+/**
+ * AAV collés d'un bloc : un par ligne, ou à chaque « [n] » d'importance si les retours à la ligne
+ * ont été perdus. Les puces de début de ligne sont retirées.
+ */
+export function splitAav(text: string): string[] {
+  return text
+    .split(/[\r\n]+|\s+(?=\[\d\]\s*\p{Lu})/u)
+    .map((l) => l.replace(/^\s*[-*•▪■◦]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+/**
+ * Collage de plusieurs AAV dans l'élément `i` (sélection `start`–`end`) : un élément par AAV.
+ * L'élément d'origine garde son statut et son commentaire. `null` s'il n'y a qu'un seul AAV :
+ * le collage normal suffit.
+ */
+export function pasteAav(items: ListItem[], i: number, start: number, end: number, pasted: string): { items: ListItem[]; lastId: string } | null {
+  if (splitAav(pasted).length < 2) return null;
+  const it = items[i];
+  const [first, ...others] = splitAav([it.text.slice(0, start), pasted, it.text.slice(end)].join("\n"));
+  const added: ListItem[] = others.map((text) => ({ id: newItemId(), text, level: it.level }));
+  return { items: [...items.slice(0, i), { ...it, text: first }, ...added, ...items.slice(i + 1)], lastId: added[added.length - 1].id };
+}
+
 export function newItemId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }

@@ -14,7 +14,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useRef, useState } from "react";
 import { listMarker, numberItems } from "@/lib/doc-model";
-import { moveItem, moveSibling, newItemId, shiftLevel } from "@/lib/list-ops";
+import { moveItem, moveSibling, newItemId, pasteAav, shiftLevel } from "@/lib/list-ops";
 import { isManual } from "@/lib/ai/gen/item";
 import { MAX_LEVEL, STATUS_META, normalizeList, type ListItem, type PisteStatus } from "@/lib/schema";
 import type { ListStyle } from "@/lib/templates";
@@ -43,9 +43,11 @@ interface Props {
   plan?: boolean;
   /** Colonnes supplémentaires du tableau (ex. « Résultat attendu » des tests). */
   extraCols?: string[];
+  /** AAV : un collage de plusieurs acquis crée un élément par acquis. */
+  splitPaste?: boolean;
 }
 
-export function ListEditor({ items, style, onChange, placeholder, label, detailLabel, withStatus, statusMasc, rich, onAssist, plan, extraCols }: Props) {
+export function ListEditor({ items, style, onChange, placeholder, label, detailLabel, withStatus, statusMasc, rich, onAssist, plan, extraCols, splitPaste }: Props) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const numbers = numberItems(items);
@@ -109,6 +111,15 @@ export function ListEditor({ items, style, onChange, placeholder, label, detailL
     }
   };
 
+  const onTextPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>, i: number) => {
+    const { selectionStart, selectionEnd } = e.currentTarget;
+    const res = pasteAav(items, i, selectionStart, selectionEnd, e.clipboardData.getData("text/plain"));
+    if (!res) return;
+    e.preventDefault();
+    onChange(res.items);
+    setFocusId(res.lastId);
+  };
+
   return (
     <div>
       <DndContext id={`dnd-${label}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -129,6 +140,7 @@ export function ListEditor({ items, style, onChange, placeholder, label, detailL
                 extraCols={extraCols}
                 plan={plan}
                 onKeyDown={(e) => onKeyDown(e, i)}
+                onTextPaste={splitPaste ? (e) => onTextPaste(e, i) : undefined}
                 canIndent={i > 0 && it.level < MAX_LEVEL && it.level <= items[i - 1].level}
                 canOutdent={it.level > 0}
                 onIndent={() => onChange(shiftLevel(items, i, 1))}
@@ -163,6 +175,7 @@ interface RowProps {
   plan?: boolean;
   extraCols?: string[];
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  onTextPaste?: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   canIndent: boolean;
   canOutdent: boolean;
   onIndent: () => void;
@@ -240,6 +253,7 @@ function Row(p: RowProps) {
         placeholder={p.placeholder}
         onChange={(e) => p.onPatch({ text: e.target.value.replace(/\n/g, " ") })}
         onKeyDown={p.onKeyDown}
+        onPaste={p.onTextPaste}
         className="field min-w-0 flex-1 resize-none overflow-hidden py-1.5 leading-snug"
       />
       <div className="mt-0.5 flex shrink-0 items-center opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">

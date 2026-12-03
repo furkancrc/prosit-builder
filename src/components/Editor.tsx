@@ -982,6 +982,7 @@ function FieldEditor({
           statusMasc={field.statusMasc}
           rich={field.rich}
           plan={field.plan}
+          splitPaste={field.key === "objectifs"}
           extraCols={field.asTable && field.asTable.length > 2 ? field.asTable.slice(2) : undefined}
           onAssist={
             field.noAi
