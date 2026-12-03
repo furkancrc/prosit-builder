@@ -304,7 +304,64 @@ export function mergeAllerIntoRetour(aller: Content, retour: Content): { content
       }
     }
   }
-  return { content: out, added };
+  return { content: tidyRetourPlan(out), added };
+}
+
+/** Numéro d'ordre écrit en tête d'un élément (« 2 Conteneuriser… », « 2. … »). */
+const LEADING_NUMBER = /^\s*(\d{1,2})(?:\s*[.):-]\s*|\s+)(?=\p{L})/u;
+const titleKey = (s: string) => textKey(s.replace(LEADING_NUMBER, ""));
+
+/**
+ * Élément du plan qui ne contient, en guise de développement, que les titres d'autres éléments
+ * (ancien import d'un plan sans puces) : ce texte est retiré, sinon l'élément passe pour rédigé
+ * à la main et la génération ne le développe jamais.
+ */
+function dropRepeatedTitles(items: ListItem[]): ListItem[] {
+  const titles = items.map((i) => titleKey(i.text));
+  return items.map((it, i) => {
+    const others = new Set(titles.filter((t, k) => t && k !== i && t !== titles[i]));
+    const onlyTitles = (s: string | undefined) => {
+      const lines = (s ?? "").split(/\r?\n/).filter((l) => l.trim());
+      return lines.length > 0 && lines.every((l) => others.has(titleKey(l.replace(/^\s*[-*•▪■◦]\s*/, ""))));
+    };
+    const blocks = it.blocks?.filter((b) => !(b.type === "text" && onlyTitles(b.text)));
+    const dropBlocks = blocks?.length !== it.blocks?.length;
+    if (!onlyTitles(it.description) && !onlyTitles(it.detail) && !dropBlocks) return it;
+    const out: ListItem = { ...it };
+    if (onlyTitles(out.description)) delete out.description;
+    if (onlyTitles(out.detail)) delete out.detail;
+    if (dropBlocks) {
+      if (blocks?.length) out.blocks = blocks;
+      else delete out.blocks;
+    }
+    return out;
+  });
+}
+
+/**
+ * Remet les éléments dans l'ordre de leurs numéros, sous-éléments compris. Sans effet si un élément
+ * de premier niveau n'est pas numéroté ou si deux portent le même numéro.
+ */
+function sortByNumber(items: ListItem[]): ListItem[] {
+  const groups: { n: number; items: ListItem[] }[] = [];
+  for (const it of items) {
+    if (it.level > 0 && groups.length) groups[groups.length - 1].items.push(it);
+    else groups.push({ n: Number(LEADING_NUMBER.exec(it.text)?.[1] ?? NaN), items: [it] });
+  }
+  if (groups.some((g) => Number.isNaN(g.n)) || new Set(groups.map((g) => g.n)).size !== groups.length) return items;
+  return [...groups].sort((a, b) => a.n - b.n).flatMap((g) => g.items);
+}
+
+/** Plan d'action du retour : développements parasites retirés, réalisation dans l'ordre des numéros. */
+export function tidyRetourPlan(content: Content): Content {
+  const out = { ...content };
+  for (const key of ["etude", "realisation"]) {
+    const v = out[key];
+    if (!Array.isArray(v)) continue;
+    const cleaned = dropRepeatedTitles(v);
+    out[key] = key === "realisation" ? sortByNumber(cleaned) : cleaned;
+  }
+  return out;
 }
 
 /** Clé de comparaison : minuscules, sans accents ni ponctuation, sans le marquage **gras**. */

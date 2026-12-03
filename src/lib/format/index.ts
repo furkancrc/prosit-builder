@@ -1,5 +1,5 @@
 import type { Content, DocType, ListItem } from "../schema";
-import { ALLER_TEMPLATE, RETOUR_TEMPLATE, allFields, coerceContent, getTemplate } from "../templates";
+import { ALLER_TEMPLATE, RETOUR_TEMPLATE, allFields, coerceContent, getTemplate, tidyRetourPlan } from "../templates";
 import { formatHypotheses } from "./hypotheses";
 import { formatPlanList, parsePoint } from "./plan";
 import { cleanMultiline, cleanText, normalizeSpaces, textKey } from "./text";
@@ -114,7 +114,7 @@ export function formatProsit(content: Content, type: DocType): Content {
       out[f.key] = items;
     }
   }
-  return out;
+  return type === "retour" ? tidyRetourPlan(out) : out;
 }
 
 /** Nombre de rubriques modifiées par la mise en forme (pour le message affiché). */
