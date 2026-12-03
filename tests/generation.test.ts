@@ -12,7 +12,7 @@ const good: GenElement = {
     { label: "Incrémentielle", text: "copie ce qui a changé depuis la dernière sauvegarde." },
     { label: "Différentielle", text: "copie ce qui a changé depuis la dernière complète." },
   ],
-  interet: "NeoLink sauvegarde chaque nuit sans saturer le stockage.",
+  interet: "AquaLys sauvegarde chaque nuit sans saturer le stockage.",
 };
 
 describe("linter", () => {
@@ -86,8 +86,8 @@ describe("formateur", () => {
 
   it("dédoublonne avec Jaccard et garde l'original si la correction change trop le texte", () => {
     expect(jaccard("Faire des sauvegardes sur un cloud", "faire des sauvegardes sur le cloud")).toBeGreaterThan(0.6);
-    expect(acceptCorrection("Neolink se rend compte que certains serveurs de fichier sont inaccessibles", "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles")).toEqual({
-      text: "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles",
+    expect(acceptCorrection("Aqualys se rend compte que certains serveurs de fichier sont inaccessibles", "AquaLys se rend compte que certains serveurs de fichiers sont inaccessibles")).toEqual({
+      text: "AquaLys se rend compte que certains serveurs de fichiers sont inaccessibles",
       rejected: false,
     });
     expect(acceptCorrection("Temps", "Le temps manque pour tout faire")).toEqual({ text: "Temps", rejected: true });
@@ -115,7 +115,7 @@ const meta: Meta = { nom: "Prosit 4", theme: "S.I - Sécurité", numero: "4", bl
 const li = (id: string, text: string, extra: Partial<ListItem> = {}): ListItem => ({ id, text, level: 0, ...extra });
 const aller: Content = {
   motsCles: [li("k1", "NAS"), li("k2", "RPO/RTO")],
-  contexte: "Neolink se rend compte que certains serveurs de fichier sont inaccessibles.",
+  contexte: "Aqualys se rend compte que certains serveurs de fichier sont inaccessibles.",
   probleme: "Comment protéger les données ?",
   contraintes: [li("c1", "Temps")],
   livrables: [li("l1", "Plan de sauvegarde")],
@@ -130,9 +130,9 @@ function fakeModel(overrides: Partial<Record<string, unknown[]>> = {}): { call: 
   const queues: Record<string, unknown[]> = { ...overrides } as Record<string, unknown[]>;
   const defaults: Record<string, unknown> = {
     relecture: {
-      entreprise: "NeoLink",
+      entreprise: "AquaLys",
       services: ["Bureau d'Études", "Comptabilité"],
-      textes: [{ id: "contexte", texte: "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles." }],
+      textes: [{ id: "contexte", texte: "AquaLys se rend compte que certains serveurs de fichiers sont inaccessibles." }],
     },
     definitions: {
       definitions: [
@@ -176,7 +176,7 @@ async function run(retour: Content = {}, opts: { force?: boolean; overrides?: Pa
   const { call, calls } = fakeModel(opts.overrides);
   const events: GenEvent[] = [];
   const info = await runGeneration(
-    { meta, aller, retour, enonce: "NeoLink, PME…", links: [], sections: ["relecture", "definitions", "hypotheses", "etudes", "realisations", "tests"], force: opts.force },
+    { meta, aller, retour, enonce: "AquaLys, PME…", links: [], sections: ["relecture", "definitions", "hypotheses", "etudes", "realisations", "tests"], force: opts.force },
     call,
     (e) => events.push(e),
   );
@@ -189,7 +189,7 @@ describe("runGeneration", () => {
   it("remplit toutes les sections sans toucher au sens des textes du groupe", async () => {
     const { fields, info, calls } = await run();
     expect(calls).toEqual(["relecture", "definitions", "hypotheses", "etude", "realisation", "tests"]);
-    expect(fields.contexte).toBe("NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles.");
+    expect(fields.contexte).toBe("AquaLys se rend compte que certains serveurs de fichiers sont inaccessibles.");
     const mots = fields.motsCles as ListItem[];
     expect(mots.map((m) => m.text)).toEqual(["NAS", "RPO/RTO"]); // aucun mot clé ajouté par l'IA
     expect(mots.every((m) => m.detail)).toBe(true);

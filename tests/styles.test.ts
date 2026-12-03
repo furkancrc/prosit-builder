@@ -8,7 +8,7 @@ const meta: Meta = { nom: "Prosit aller SI - 2", theme: "SI : Administration", n
 const li = (text: string, extra: Partial<ListItem> = {}): ListItem => ({ id: Math.random().toString(36).slice(2), text, level: 0, ...extra });
 const content: Content = {
   motsCles: [li("OU"), li("GPO")],
-  contexte: "Neolink veut uniformiser son administration.",
+  contexte: "Aqualys veut uniformiser son administration.",
   probleme: "Comment administrer un SI ?",
   contraintes: [li("Système en production")],
   livrables: [li("POC")],

@@ -75,7 +75,7 @@ describe("plan d'action : sous-parties du groupe", () => {
     };
     const events: GenEvent[] = [];
     await runGeneration(
-      { meta, aller: { etude: [li("e1", etudeAvecEtapes.text)], realisation }, retour, enonce: "", links: [], sections: ["etudes", "realisations"], history: "Prosit n° 4 — Réalisation : SRV-FIC01, DC1" },
+      { meta, aller: { etude: [li("e1", etudeAvecEtapes.text)], realisation }, retour, enonce: "", links: [], sections: ["etudes", "realisations"], history: "Prosit n° 4 — Réalisation : SRV-DOC01, DC1" },
       call,
       (e) => events.push(e),
     );
@@ -118,18 +118,18 @@ describe("prosits précédents", () => {
     const s = retourSummary(
       { numero: "4", theme: "Sauvegarde", nom: "" },
       {
-        contexte: "NeoLink a perdu un serveur de fichiers.",
+        contexte: "AquaLys a perdu un serveur de fichiers.",
         realisation: [
           li("r", "Définir une solution", {
             description: "Redondance et sauvegarde 3-2-1.",
-            blocks: [{ id: "t", type: "table", header: true, rows: [["Élément", "Choix"], ["Données critiques", "DFS-R de SRV-FIC01 vers SRV-FIC02"]] }],
+            blocks: [{ id: "t", type: "table", header: true, rows: [["Élément", "Choix"], ["Données critiques", "DFS-R de SRV-DOC01 vers SRV-DOC02"]] }],
             etapes: ["Installer Sauvegarde Windows Server."],
           }),
         ],
       },
     );
     expect(s).toContain("Prosit n° 4 — Sauvegarde");
-    expect(s).toContain("DFS-R de SRV-FIC01 vers SRV-FIC02");
+    expect(s).toContain("DFS-R de SRV-DOC01 vers SRV-DOC02");
     expect(s).toContain("1. Installer Sauvegarde Windows Server.");
   });
 });

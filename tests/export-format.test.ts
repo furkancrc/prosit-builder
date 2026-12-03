@@ -9,7 +9,7 @@ const li = (text: string, extra: Partial<ListItem> = {}): ListItem => ({ id: Mat
 
 // prosit retour n° 3 « fourre-tout », tel qu'il était enregistré avant la mise en forme
 const brut: Content = {
-  contexte: "Analyser le besoin.\nNeoLink veut uniformiser son administration.",
+  contexte: "Analyser le besoin.\nAquaLys veut uniformiser son administration.",
   pistes: [
     li("✔ L'arbre des dossiers correspond à l'AD → bonne pratique : l'arborescence reflète l'organigramme"),
     li("L’arbre des dossiers correspond à l’AD (correspond au service : dossier = service)", { status: "valid", detail: "L'arborescence reflète l'organigramme." }),
@@ -82,7 +82,7 @@ describe("export Word d'un prosit mis en forme", () => {
       // élément vide en double supprimé, paragraphe parasite retiré du contexte
       expect(doc).not.toContain("droits NFS");
       // (le style Rapport garde « Analyser le besoin. » comme titre de groupe : on compare à un contexte sans ce reste)
-      const propre = await exportXml(style, { ...brut, contexte: "NeoLink veut uniformiser son administration." });
+      const propre = await exportXml(style, { ...brut, contexte: "AquaLys veut uniformiser son administration." });
       const count = (x: string) => (x.match(/Analyser le besoin/g) ?? []).length;
       expect(count(doc)).toBe(count(propre.doc));
     });

@@ -115,7 +115,7 @@ describe("plan d'action", () => {
 
 describe("formatProsit", () => {
   const retour: Content = {
-    contexte: "Analyser le besoin.\nNeoLink veut  uniformiser **son** administration [1].",
+    contexte: "Analyser le besoin.\nAquaLys veut  uniformiser **son** administration [1].",
     motsCles: [li("**Switch** : relie les machines"), li("Contexte")],
     pistes: [li("✔ Hypothèse sur l'AD → confirmée"), li("Hypothèse sur l'AD", { status: "valid" })],
     etude: [li("Comprendre l'AD", { detail: "L'annuaire Microsoft.\n- Forêt : ensemble de domaines" })],
@@ -124,7 +124,7 @@ describe("formatProsit", () => {
   const f = formatProsit(retour, "retour");
 
   it("retire le paragraphe parasite et le markdown, garde le gras voulu de la synthèse", () => {
-    expect(f.contexte).toBe("NeoLink veut uniformiser son administration.");
+    expect(f.contexte).toBe("AquaLys veut uniformiser son administration.");
     expect(f.syntheseIntro).toBe("Un **SI** est organisé.");
   });
   it("sépare « terme : définition » et garde un mot clé qui ressemble à un titre", () => {

@@ -105,7 +105,7 @@ const cleanText = (s: string) =>
     .replace(/[\s\-–—:|]+$/, "")
     .trim();
 
-/** Le titre ressemble à un nom de domaine (« Cybermalveillance.gouv.fr ») qui n'est pas celui du lien ? */
+/** Le titre ressemble à un nom de domaine (« portail.exemple.fr ») qui n'est pas celui du lien ? */
 function titleDomainMismatch(title: string, url: string): string | null {
   const m = title.match(/\b([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:fr|com|org|net|gouv\.fr|eu|io))\b/i);
   if (!m) return null;

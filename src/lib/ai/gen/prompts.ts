@@ -36,51 +36,51 @@ Justification de 1 à 2 phrases tirée des sources, sans recopier l'hypothèse, 
 Tests : 5 à 8 lignes { scenario, action, resultat } concrètes et vérifiables,
 puis 2 à 3 vérifications complémentaires.`;
 
-/** Exemple tiré du prosit retour de référence (few-shot), donné à chaque appel. */
+/** Exemple fictif du niveau attendu (few-shot), donné à chaque appel. */
 export const FEW_SHOT = {
   hypotheses: [
     {
       index: 0,
       statut: "partielle",
       justification:
-        "C'est partiellement vrai : une réplication vers un second serveur aurait gardé les fichiers accessibles malgré la panne matérielle (PCA). Mais elle recopie aussi les suppressions et les fichiers chiffrés par un rançongiciel : elle ne remplace pas une sauvegarde.",
+        "C'est partiellement vrai : un second point d'accès répartit les appareils et améliore la couverture. Mais les visiteurs et le personnel restent sur le même réseau : il ne les sépare pas.",
     },
     {
       index: 2,
       statut: "non_validee",
       justification:
-        "Une sauvegarde manuelle dépend d'une personne : elle est oubliée ou irrégulière, donc le RPO n'est pas garanti. Les sauvegardes doivent être automatisées, planifiées et testées.",
+        "Masquer le nom du réseau ne l'isole pas : il reste détectable, et un appareil connecté atteint les mêmes machines. Seule une séparation avec filtrage répond au besoin.",
     },
   ],
   etude: {
-    titre: "Comprendre la stratégie 3-2-1.",
+    titre: "Comprendre le plan d'adressage.",
     description:
-      "La règle 3-2-1 est la base d'une stratégie de sauvegarde : 3 copies des données, sur 2 supports différents, dont 1 hors site ; sa version 3-2-1-1-0 ajoute une copie hors ligne ou immuable et zéro erreur aux tests de restauration.",
+      "Un plan d'adressage attribue un sous-réseau à chaque usage : l'adresse d'un appareil indique alors à quel groupe il appartient, ce qui simplifie le filtrage et le dépannage.",
     tableau: {
-      entetes: ["Chiffre", "Règle", "Application chez NeoLink"],
+      entetes: ["VLAN", "Usage", "Application à la médiathèque"],
       lignes: [
-        ["3", "Trois copies : la production + deux sauvegardes", "Serveur de fichiers + NAS + cloud"],
-        ["1", "Une copie hors ligne ou immuable", "Disque externe débranché en rotation, ou stockage cloud immuable"],
-        ["0", "Zéro erreur", "Tests de restauration réguliers et contrôle des rapports de sauvegarde"],
+        ["10", "Personnel", "Postes de prêt et portables des bibliothécaires"],
+        ["20", "Visiteurs", "Wi-Fi public, limité à l'accès internet"],
+        ["99", "Gestion", "Interfaces du commutateur et des points d'accès"],
       ],
     },
-    interet: "La panne d'un seul équipement ne peut plus faire disparaître les données, comme avec le serveur qui concentrait les données de plusieurs services.",
+    interet: "Les règles de filtrage s'écrivent par sous-réseau, sans devoir lister chaque appareil.",
   },
   realisation: {
-    titre: "Comprendre l'origine de la panne.",
-    description: "Avant de reconstruire, on établit ce qui est tombé, pourquoi, et quelles données sont touchées.",
+    titre: "Comprendre l'origine du ralentissement.",
+    description: "Avant de modifier le réseau, on établit ce qui ralentit, à quel moment, et quels appareils sont concernés.",
     etapes: [
-      "Consulter les journaux (Observateur d'événements > Journaux Windows > Système) pour identifier le composant en cause : disque, contrôleur RAID, alimentation ou carte mère.",
-      "Lister les partages hébergés par ce serveur (Gestionnaire de serveur > Services de fichiers et de stockage > Partages) et les services bloqués.",
-      "Consigner l'incident (date, cause, durée, impact) : c'est le point de départ de la cartographie des données et du PRA.",
+      "Consulter les journaux du point d'accès (interface d'administration > Journaux) pour relever le nombre d'appareils et les coupures.",
+      "Mesurer le débit et la latence depuis le poste de prêt, une fois au calme et une fois aux heures d'affluence.",
+      "Consigner les résultats avec leur date : ils serviront de référence après les changements.",
     ],
   },
   tests: {
     lignes: [
-      { scenario: "Fichier supprimé par erreur", action: "Clic droit sur le dossier > Restaurer les versions précédentes", resultat: "Fichier retrouvé dans son état de 12 h" },
-      { scenario: "Panne de SRV-FIC01", action: "Éteindre SRV-FIC01", resultat: "Le dossier reste accessible par l'espace de noms DFS via SRV-FIC02" },
+      { scenario: "Visiteur cherchant l'imprimante", action: "Depuis le Wi-Fi public, tenter de joindre l'imprimante", resultat: "L'imprimante reste injoignable" },
+      { scenario: "Poste de prêt aux heures d'affluence", action: "Mesurer la latence vers le serveur", resultat: "La latence reste sous 30 ms" },
     ],
-    verifications: ["Chronométrer chaque restauration et comparer le temps obtenu au RTO prévu."],
+    verifications: ["Comparer les mesures aux relevés faits avant la segmentation."],
   },
 };
 
