@@ -1,128 +1,128 @@
 {
  "meta": {
-  "nom": "Prosit retour S.I - 4",
-  "theme": "S.I - Sécurité et administration",
+  "nom": "Exemple fictif - retour 4",
+  "theme": "Réseaux - Wi-Fi et segmentation",
   "numero": "4",
   "bloc": "",
-  "date": "2026-11-27",
+  "date": "2026-01-15",
   "auteur": "",
-  "groupe": "FISA A3",
+  "groupe": "Groupe exemple",
   "lien": ""
  },
  "content": {
   "motsInconnus": [],
-  "contexte": "NeoLink se rend compte que certains serveurs de fichiers sont inaccessibles, ils nous demandent donc de résoudre le problème.",
-  "probleme": "Comment protéger les données de NeoLink et reprendre rapidement l'activité après une panne ?",
+  "contexte": "La Médiathèque des Tilleuls constate que son logiciel de prêt ralentit depuis l'ouverture du Wi-Fi aux visiteurs, et nous demande de remettre le réseau en ordre.",
+  "probleme": "Comment séparer les usages du réseau de la médiathèque pour garantir sa disponibilité et sa sécurité ?",
   "contraintes": [
    {
     "id": "c1",
     "level": 0,
-    "text": "Les données sont dispersées"
+    "text": "Un seul réseau pour tous les usages"
    },
    {
     "id": "c2",
     "level": 0,
-    "text": "En production"
+    "text": "Ouverture au public"
    },
    {
     "id": "c3",
     "level": 0,
-    "text": "Tout sur un seul équipement"
+    "text": "Matériel existant à conserver"
    },
    {
     "id": "c4",
     "level": 0,
-    "text": "Temps"
+    "text": "Budget limité"
    },
    {
     "id": "c5",
     "level": 0,
-    "text": "Pas de cartographie / documentation / sauvegarde"
+    "text": "Pas de schéma réseau ni de documentation"
    }
   ],
   "livrables": [
    {
     "id": "l1",
     "level": 0,
-    "text": "Méthodologie de récupération des données"
+    "text": "Diagnostic du ralentissement"
    },
    {
     "id": "l2",
     "level": 0,
-    "text": "Plan de sauvegarde"
+    "text": "Plan de segmentation"
    }
   ],
-  "generalisation": "Sauvegarde et continuité des données.",
+  "generalisation": "Segmentation et disponibilité d'un réseau local.",
   "pistes": [
    {
     "id": "p1",
     "level": 0,
     "status": "partial",
-    "text": "Si deux serveurs se relayaient avec les mêmes informations, il n'y aurait pas eu de problème.",
-    "detail": "C'est partiellement vrai : une réplication vers un second serveur aurait gardé les fichiers accessibles malgré la panne matérielle (PCA). Mais elle recopie aussi les suppressions, les fichiers corrompus ou chiffrés par un rançongiciel : elle ne remplace pas une sauvegarde."
+    "text": "Un abonnement internet plus rapide réglerait les ralentissements.",
+    "detail": "C'est partiellement vrai : un débit supérieur soulage la sortie vers internet quand les visiteurs regardent des vidéos. Il n'agit pas sur la saturation du point d'accès ni sur les échanges internes, et ne sépare pas les visiteurs du logiciel de prêt."
    },
    {
     "id": "p2",
     "level": 0,
     "status": "partial",
-    "text": "Faire des sauvegardes sur un cloud permet d'éviter les problèmes.",
-    "detail": "C'est partiellement vrai : le cloud apporte la copie hors site de la règle 3-2-1 et protège contre un sinistre sur le site. Il n'empêche pas la panne, et la restauration dépend du débit internet : il complète une sauvegarde locale, il ne la remplace pas."
+    "text": "Ajouter un second point d'accès permet de supprimer le problème.",
+    "detail": "C'est partiellement vrai : un second point d'accès répartit les clients radio et améliore la couverture. Mal placé ou réglé sur le même canal, il ajoute des interférences, et les deux publics restent sur le même réseau logique."
    },
    {
     "id": "p3",
     "level": 0,
     "status": "invalid",
-    "text": "Faire une sauvegarde manuelle permet d'éviter la perte de fichier (dernier rempart).",
-    "detail": "Une sauvegarde manuelle dépend d'une personne : elle est oubliée ou irrégulière, donc le RPO n'est pas garanti. Les sauvegardes doivent être automatisées, planifiées et testées ; le dernier rempart est plutôt la copie hors ligne ou immuable de la règle 3-2-1-1-0."
+    "text": "Cacher le nom du réseau suffit à empêcher les visiteurs de voir les postes.",
+    "detail": "Masquer le SSID ne change rien à l'isolation : le nom reste visible avec un outil d'analyse, et un appareil connecté atteint toujours les mêmes machines. Seule une séparation des réseaux, avec filtrage, répond au besoin."
    },
    {
     "id": "p4",
     "level": 0,
     "status": "valid",
-    "text": "Appliquer la règle 3-2-1 pour éviter la perte de données dans sa globalité.",
-    "detail": "Trois copies sur deux supports différents, dont une hors site : la panne d'un équipement ou un sinistre sur un site ne détruit plus toutes les données. Sa version 3-2-1-1-0 (copie immuable + zéro erreur aux tests de restauration) la renforce contre les rançongiciels."
+    "text": "Créer des VLAN pour séparer les visiteurs du personnel.",
+    "detail": "Chaque VLAN forme un domaine de diffusion distinct sur le même matériel. Les visiteurs ne voient plus les postes ni l'imprimante, et les échanges autorisés entre réseaux passent par un routeur ou un pare-feu qui les contrôle."
    },
    {
     "id": "p5",
     "level": 0,
     "status": "valid",
-    "text": "La redondance est un élément clé du PCA.",
-    "detail": "Le PCA vise à éviter l'interruption : il repose sur des éléments doublés (RAID, second serveur, second contrôleur de domaine, réplication) et une bascule automatique qui rend l'incident peu visible pour les utilisateurs."
+    "text": "Limiter le débit accordé à chaque visiteur.",
+    "detail": "Une limite par client et un débit réservé au personnel évitent qu'un seul usage monopolise la liaison. Le logiciel de prêt reste utilisable même le mercredi après-midi, quand la salle est pleine."
    },
    {
     "id": "p6",
     "level": 0,
     "status": "partial",
-    "text": "Le PRA est une méthode pour redémarrer l'ensemble des équipements d'une entreprise.",
-    "detail": "C'est partiellement vrai : le PRA décrit comment redémarrer et restaurer le SI après un incident majeur, mais pas tout en même temps. Il fixe un ordre de priorité selon la criticité (AD et DNS d'abord, puis les données critiques) et des objectifs de RTO et de RPO."
+    "text": "Un portail captif protège entièrement la médiathèque.",
+    "detail": "C'est partiellement vrai : le portail captif informe les visiteurs, recueille leur accord sur la charte et peut limiter la durée d'une session. Il ne chiffre pas les échanges et ne remplace ni l'isolation des réseaux ni le filtrage."
    }
   ],
   "etude": [
    {
     "id": "e1",
-    "text": "Lister les types de sauvegarde et expliquer leurs caractéristiques.",
+    "text": "Lister les types de VLAN et expliquer leurs caractéristiques.",
     "level": 0,
-    "description": "Une sauvegarde est une copie des données conservée à part de la production, sur une durée définie, et restaurable en cas de perte. Les types se distinguent par ce qu'ils copient à chaque passage.",
+    "description": "Un VLAN est un réseau local virtuel qui regroupe des appareils indépendamment de leur emplacement physique. Les types se distinguent par la façon dont un appareil y est rattaché et par le trafic qu'ils transportent.",
     "points": [
      {
-      "label": "Complète",
-      "texte": "copie toutes les données à chaque fois ; restauration simple mais sauvegarde longue et volumineuse."
+      "label": "Par port",
+      "texte": "chaque port du commutateur est affecté à un VLAN ; simple à comprendre et à dépanner, mais il faut reconfigurer le port quand un poste déménage."
      },
      {
-      "label": "Incrémentielle",
-      "texte": "copie ce qui a changé depuis la dernière sauvegarde ; rapide et légère, mais il faut la complète et toutes les incrémentielles pour restaurer."
+      "label": "Par adresse MAC",
+      "texte": "l'appareil garde son VLAN quel que soit le port ; pratique pour les portables, mais la liste des adresses doit être tenue à jour."
      },
      {
-      "label": "Différentielle",
-      "texte": "copie ce qui a changé depuis la dernière complète ; elle grossit chaque jour, mais la restauration ne demande que la complète et la dernière différentielle."
+      "label": "Par authentification",
+      "texte": "l'utilisateur ou la machine s'identifie (802.1X) et le serveur attribue le VLAN ; solide, mais demande un serveur d'authentification."
      },
      {
-      "label": "Miroir",
-      "texte": "copie à l'identique de la source : une suppression ou un chiffrement est aussi reproduit, ce n'est donc pas une vraie sauvegarde."
+      "label": "Natif",
+      "texte": "reçoit les trames non marquées sur une liaison agrégée : on évite d'y placer des postes ou l'administration."
      },
      {
-      "label": "État du système",
-      "texte": "sauvegarde de la configuration d'un serveur (registre, base AD, SYSVOL, fichiers de démarrage), indispensable pour restaurer un contrôleur de domaine."
+      "label": "De gestion",
+      "texte": "réservé à l'administration des commutateurs et des points d'accès, accessible aux seuls responsables du réseau."
      }
     ],
     "blocks": [
@@ -133,58 +133,58 @@
       "rows": [
        [
         "Type",
-        "Ce qui est copié",
-        "Durée et espace",
-        "Restauration"
+        "Critère de rattachement",
+        "Mise en place",
+        "Déplacement d'un poste"
        ],
        [
-        "Complète",
-        "Toutes les données",
-        "Long, beaucoup d'espace",
-        "Rapide : un seul jeu"
+        "Par port",
+        "Le port du commutateur",
+        "Rapide, sans serveur",
+        "Port à reconfigurer"
        ],
        [
-        "Incrémentielle",
-        "Les changements depuis la dernière sauvegarde",
-        "Très rapide, peu d'espace",
-        "Plus longue : complète + toutes les incrémentielles"
+        "Par adresse MAC",
+        "L'adresse de la carte réseau",
+        "Liste à saisir et entretenir",
+        "Transparent"
        ],
        [
-        "Différentielle",
-        "Les changements depuis la dernière complète",
-        "Moyen, grossit chaque jour",
-        "Complète + dernière différentielle"
+        "Par authentification",
+        "L'identité présentée",
+        "Serveur et certificats ou comptes",
+        "Transparent"
        ]
       ]
      }
     ],
-    "interet": "NeoLink peut combiner une sauvegarde complète puis des incrémentielles chaque nuit, pour sauvegarder tous les jours sans saturer le stockage."
+    "interet": "La médiathèque peut commencer par des VLAN par port pour les postes fixes, puis ajouter l'authentification pour les portables du personnel."
    },
    {
     "id": "e2",
-    "text": "Définir les étapes à mettre en place pour le PCA / PRA.",
+    "text": "Comparer le routage inter-VLAN et le filtrage.",
     "level": 0,
-    "description": "Le PCA maintient les activités critiques pendant un incident ; le PRA décrit comment redémarrer et restaurer le SI après un incident majeur. Pour les systèmes les plus critiques, on combine les deux.",
+    "description": "Deux VLAN ne communiquent pas sans équipement de niveau 3. Le routage rend l'échange possible ; le filtrage décide quels échanges sont réellement autorisés.",
     "points": [
      {
-      "label": "Identifier",
-      "texte": "recenser avec chaque service ses activités et ses données critiques, et analyser les risques (panne, erreur humaine, rançongiciel, sinistre)."
+      "label": "Routeur sur un bâton",
+      "texte": "une seule liaison agrégée porte tous les VLAN vers le routeur, qui utilise une sous-interface par réseau."
      },
      {
-      "label": "Fixer les objectifs",
-      "texte": "définir un RPO et un RTO pour chaque donnée ou service, selon sa criticité."
+      "label": "Commutateur de niveau 3",
+      "texte": "le routage est fait dans le commutateur, plus rapidement, mais le matériel coûte plus cher."
      },
      {
-      "label": "Choisir les stratégies",
-      "texte": "sauvegardes, redondance, réplication, copie hors site ou cloud de secours."
+      "label": "Pare-feu",
+      "texte": "les règles précisent la source, la destination et le service ; tout ce qui n'est pas autorisé est refusé."
      },
      {
-      "label": "Documenter",
-      "texte": "rédiger les procédures, l'ordre de redémarrage et la liste des intervenants à prévenir, et former les équipes."
+      "label": "Journalisation",
+      "texte": "les refus sont enregistrés pour repérer une erreur de règle ou un comportement anormal."
      },
      {
-      "label": "Tester et mettre à jour",
-      "texte": "faire des exercices et des tests de restauration réguliers, puis corriger le plan."
+      "label": "Sortie internet",
+      "texte": "chaque réseau y accède par la même liaison, avec des priorités différentes."
      }
     ],
     "blocks": [
@@ -195,58 +195,58 @@
       "rows": [
        [
         "Critère",
-        "PCA",
-        "PRA"
+        "Routage seul",
+        "Routage avec filtrage"
        ],
        [
         "Objectif",
-        "Éviter l'interruption",
-        "Redémarrer après l'arrêt"
+        "Faire communiquer",
+        "Faire communiquer ce qui est utile"
        ],
        [
-        "Moment",
-        "Pendant l'incident",
-        "Après l'incident"
+        "Visiteurs vers imprimante",
+        "Possible",
+        "Refusé"
        ],
        [
-        "Moyens",
-        "Redondance, réplication, bascule automatique",
-        "Sauvegardes, procédures de restauration, matériel ou site de secours"
+        "Personnel vers logiciel de prêt",
+        "Possible",
+        "Autorisé"
        ],
        [
-        "Exemple NeoLink",
-        "Un second serveur de fichiers prend le relais",
-        "Restaurer le serveur de fichiers depuis le NAS"
+        "Exemple aux Tilleuls",
+        "Les deux publics se voient encore",
+        "Les visiteurs n'atteignent qu'internet"
        ]
       ]
      }
     ],
-    "interet": "NeoLink saura quoi relancer en premier et en combien de temps, au lieu d'improviser comme lors de la panne du lundi matin."
+    "interet": "La médiathèque saura quels flux ouvrir et pourquoi, au lieu de tout autoriser pour que cela fonctionne."
    },
    {
     "id": "e3",
-    "text": "Comprendre les acronymes RPO / RTO.",
+    "text": "Comprendre les notions de débit et de latence.",
     "level": 0,
-    "description": "Ce sont les deux objectifs chiffrés qui dimensionnent la sauvegarde et la reprise d'activité.",
+    "description": "Ce sont les deux mesures qui permettent d'objectiver un ressenti de lenteur et de vérifier qu'une correction a un effet.",
     "points": [
      {
-      "label": "RPO (Recovery Point Objective)",
-      "texte": "perte de données maximale acceptable, exprimée en temps. Un RPO de 24 h impose au moins une sauvegarde par jour."
+      "label": "Débit",
+      "texte": "quantité de données transmises par seconde. Il est partagé entre tous les clients d'un même point d'accès."
      },
      {
-      "label": "RTO (Recovery Time Objective)",
-      "texte": "durée maximale d'interruption acceptable avant un impact grave. Il fixe la rapidité de la solution de reprise."
+      "label": "Latence",
+      "texte": "temps nécessaire à un aller-retour. Une latence élevée gêne le logiciel de prêt même quand le débit paraît correct."
      },
      {
-      "label": "Lien avec la criticité",
-      "texte": "plus une donnée est critique, plus son RPO et son RTO sont courts, et plus la solution coûte cher."
+      "label": "Lien avec l'usage",
+      "texte": "une vidéo consomme du débit, une application de gestion a surtout besoin d'une latence faible et stable."
      }
     ],
     "blocks": [
      {
       "id": "e3i",
       "type": "text",
-      "text": "Exemple de classement pour NeoLink (à valider avec la direction) :"
+      "text": "Exemple de priorités pour la médiathèque (à valider avec la direction) :"
      },
      {
       "id": "e3t",
@@ -255,42 +255,42 @@
       "rows": [
        [
         "Niveau",
-        "Données",
-        "RPO",
-        "RTO",
+        "Usages",
+        "Débit réservé",
+        "Latence visée",
         "Moyens"
        ],
        [
-        "Critique",
-        "Active Directory, projets clients (Bureau d'Études), comptabilité",
-        "1 h",
-        "1 h",
-        "Second DC, réplication DFS-R + sauvegarde"
+        "Prioritaire",
+        "Logiciel de prêt, comptes du personnel",
+        "10 Mbit/s",
+        "30 ms",
+        "VLAN dédié et qualité de service"
        ],
        [
-        "Important",
-        "RH, Direction, données commerciales",
-        "24 h",
-        "8 h",
-        "Sauvegarde chaque nuit sur le NAS"
+        "Courant",
+        "Bureautique, impression, catalogue",
+        "5 Mbit/s",
+        "100 ms",
+        "VLAN du personnel"
        ],
        [
-        "Standard",
-        "Dossier commun, archives",
-        "24 h",
-        "48 h",
-        "Sauvegarde chaque nuit, restaurée en dernier"
+        "Ouvert",
+        "Navigation des visiteurs",
+        "Le reste",
+        "Non garantie",
+        "VLAN isolé et limite par client"
        ]
       ]
      }
     ],
-    "interet": "Ces objectifs justifient les choix techniques et les budgets auprès de la direction : on ne protège pas le dossier commun comme les projets clients."
+    "interet": "Ces objectifs chiffrés justifient les réglages et permettent de montrer à la direction que le mercredi après-midi se passe mieux."
    },
    {
     "id": "e4",
-    "text": "Comprendre la stratégie 3-2-1.",
+    "text": "Comprendre le plan d'adressage.",
     "level": 0,
-    "description": "La règle 3-2-1 est la base d'une stratégie de sauvegarde : 3 copies des données, sur 2 supports différents, dont 1 hors site. Sa version 3-2-1-1-0 ajoute une copie hors ligne ou immuable et zéro erreur vérifiée par des tests de restauration, pour résister aux rançongiciels.",
+    "description": "Chaque VLAN reçoit son propre sous-réseau. Un plan d'adressage clair facilite l'écriture des règles de filtrage, le dépannage et les évolutions, car l'adresse d'un appareil indique immédiatement à quel usage il appartient.",
     "blocks": [
      {
       "id": "e4t",
@@ -298,68 +298,68 @@
       "header": true,
       "rows": [
        [
-        "Chiffre",
-        "Règle",
-        "Application chez NeoLink"
+        "VLAN",
+        "Usage",
+        "Sous-réseau aux Tilleuls"
        ],
        [
-        "3",
-        "Trois copies : la production + deux sauvegardes",
-        "Serveur de fichiers + NAS + cloud"
+        "10",
+        "Personnel et logiciel de prêt",
+        "192.168.10.0/24"
        ],
        [
-        "2",
-        "Deux supports différents",
-        "Disques du NAS + stockage cloud (ou disque externe)"
+        "20",
+        "Visiteurs",
+        "192.168.20.0/23"
        ],
        [
-        "1",
-        "Une copie hors site",
-        "Copie chiffrée chez un hébergeur cloud"
+        "30",
+        "Imprimantes",
+        "192.168.30.0/27"
        ],
        [
-        "1",
-        "Une copie hors ligne ou immuable",
-        "Disque externe débranché en rotation, ou stockage cloud immuable"
+        "40",
+        "Serveur et sauvegarde",
+        "192.168.40.0/28"
        ],
        [
-        "0",
-        "Zéro erreur",
-        "Tests de restauration réguliers et contrôle des rapports de sauvegarde"
+        "99",
+        "Gestion des équipements",
+        "192.168.99.0/28"
        ]
       ]
      }
     ],
-    "interet": "La panne d'un seul équipement ne peut plus faire disparaître les données, comme avec le serveur qui concentrait les données de plusieurs services."
+    "interet": "Une plage large pour les visiteurs évite d'épuiser les adresses les jours d'affluence, sans toucher aux réseaux internes."
    }
   ],
   "realisation": [
    {
     "id": "r1",
-    "text": "Comprendre l'origine de la panne.",
+    "text": "Comprendre l'origine du ralentissement.",
     "level": 0,
-    "description": "Avant de reconstruire, on établit ce qui est tombé, pourquoi, et quelles données sont touchées.",
+    "description": "Avant de modifier le réseau, on mesure ce qui se passe, à quel moment, et quels appareils sont concernés.",
     "etapes": [
-     "Consulter les journaux (Observateur d'événements > Journaux Windows > Système) et l'interface de gestion du constructeur pour identifier le composant en cause : disque, contrôleur RAID, alimentation ou carte mère.",
-     "Vérifier l'état des disques et du RAID dans Gestion des disques ou l'outil du constructeur, pour savoir si les données sont récupérables.",
-     "Lister les partages hébergés par ce serveur (Gestionnaire de serveur > Services de fichiers et de stockage > Partages) et les services bloqués.",
-     "Recenser où se trouvent les données de chaque service, y compris celles restées sur les postes, et dater la dernière sauvegarde existante.",
-     "Consigner l'incident (date, cause, durée, impact) : c'est le point de départ de la cartographie des données et du PRA."
+     "Consulter les journaux du point d'accès et du routeur pour relever le nombre de clients et les coupures du mercredi après-midi.",
+     "Mesurer le débit et la latence depuis le poste de prêt, une fois le matin et une fois aux heures d'affluence.",
+     "Relever le canal radio utilisé et ceux des réseaux voisins avec un outil d'analyse Wi-Fi.",
+     "Dresser l'inventaire des équipements, des ports utilisés et du câblage, puis tracer un premier schéma.",
+     "Consigner les résultats avec leur date : ils serviront de référence pour vérifier le gain après les changements."
     ]
    },
    {
     "id": "r2",
-    "text": "Comparer les solutions aux sauvegardes (NAS, réplication et cloud).",
+    "text": "Comparer les solutions de séparation des usages.",
     "level": 0,
-    "description": "Ces solutions sont complémentaires : la réplication assure la continuité (PCA), le NAS et le cloud conservent des versions que l'on peut restaurer (PRA).",
+    "description": "Plusieurs solutions existent ; elles n'offrent ni le même niveau d'isolation ni le même coût d'exploitation.",
     "points": [
      {
-      "label": "RAID",
-      "texte": "protège contre la panne d'un disque, pas contre la panne du serveur ni contre une suppression : le RAID n'est pas une sauvegarde."
+      "label": "Isolation des clients",
+      "texte": "empêche deux visiteurs de se joindre entre eux, mais ne les sépare pas du reste du réseau câblé."
      },
      {
-      "label": "Clichés instantanés (VSS)",
-      "texte": "versions précédentes des fichiers sur le même volume ; pratiques pour récupérer un fichier supprimé, mais perdues si le serveur tombe."
+      "label": "Réseau invité du boîtier",
+      "texte": "rapide à activer, mais peu réglable et difficile à surveiller."
      }
     ],
     "blocks": [
@@ -371,41 +371,41 @@
        [
         "Solution",
         "Principe",
-        "Protège contre",
+        "Apporte",
         "Limites"
        ],
        [
-        "NAS",
-        "Stockage réseau dédié, en RAID, qui reçoit les sauvegardes",
-        "Panne du serveur, suppression, retour à une version antérieure",
-        "Même site : sinistre, vol ; rançongiciel s'il est joignable depuis le réseau"
+        "Second boîtier",
+        "Un réseau physique séparé pour les visiteurs",
+        "Séparation facile à expliquer",
+        "Câblage et matériel en double, interférences possibles"
        ],
        [
-        "Réplication (DFS-R)",
-        "Copie en continu des dossiers vers un second serveur",
-        "Panne matérielle : bascule quasi immédiate",
-        "Recopie aussi suppressions et fichiers chiffrés : ce n'est pas une sauvegarde"
+        "VLAN",
+        "Réseaux virtuels sur le matériel existant",
+        "Isolation souple et évolutive",
+        "Demande des commutateurs administrables et une configuration soignée"
        ],
        [
-        "Cloud",
-        "Copie chiffrée hors site chez un prestataire",
-        "Sinistre sur le site ; rançongiciel si la copie est immuable",
-        "Restauration lente selon le débit, coût mensuel, choix de l'hébergeur (RGPD)"
+        "Service hébergé",
+        "Un prestataire gère l'accès public",
+        "Peu d'entretien sur place",
+        "Abonnement mensuel et dépendance au prestataire"
        ]
       ]
      }
     ],
-    "interet": "Combiner les trois couvre la panne d'un serveur (réplication), l'erreur ou la suppression (NAS) et le sinistre ou le rançongiciel (cloud)."
+    "interet": "Les VLAN réutilisent le matériel en place et peuvent accueillir plus tard d'autres usages, comme la vidéosurveillance."
    },
    {
     "id": "r3",
-    "text": "Définir une solution selon les stratégies étudiées et les types de sauvegarde choisis.",
+    "text": "Définir une solution selon les mesures et les priorités retenues.",
     "level": 0,
-    "description": "La solution proposée à NeoLink combine la redondance pour le PCA et une sauvegarde 3-2-1-1-0 pour le PRA.",
+    "description": "La solution proposée à la médiathèque combine des réseaux virtuels, un filtrage entre eux et une limite de débit pour le public.",
     "points": [
      {
-      "label": "Pourquoi un LUN iSCSI",
-      "texte": "sur un dossier partagé réseau, Sauvegarde Windows Server ne garde que la dernière sauvegarde, chaque nouvelle écrasant la précédente ; un disque dédié conserve plusieurs versions."
+      "label": "Pourquoi un VLAN de gestion",
+      "texte": "les interfaces d'administration ne doivent pas être visibles depuis le public ni depuis les postes ordinaires ; un réseau réservé réduit les risques de modification accidentelle ou malveillante."
      }
     ],
     "blocks": [
@@ -416,53 +416,53 @@
       "rows": [
        [
         "Élément",
-        "Choix pour NeoLink"
+        "Choix pour les Tilleuls"
        ],
        [
-        "Données critiques",
-        "Réplication DFS-R en continu de SRV-FIC01 vers SRV-FIC02 (Bureau d'Études, Comptabilité)"
+        "Réseau du personnel",
+        "VLAN 10, Wi-Fi chiffré distinct et ports des postes fixes"
        ],
        [
-        "Sauvegarde des serveurs",
-        "Sauvegarde Windows Server chaque soir à 22 h : une première sauvegarde complète, puis des incrémentielles"
+        "Réseau des visiteurs",
+        "VLAN 20, portail captif et isolation entre clients"
        ],
        [
-        "Contrôleurs de domaine",
-        "Deux DC ; état du système de DC1 sauvegardé chaque nuit"
+        "Impression",
+        "VLAN 30, accessible depuis le personnel uniquement"
        ],
        [
-        "Destination locale",
-        "LUN iSCSI du NAS, utilisé comme disque dédié aux sauvegardes"
+        "Serveur",
+        "VLAN 40, ouvert au logiciel de prêt et à l'administration"
        ],
        [
-        "Copie hors site",
-        "Sauvegarde chiffrée du NAS vers le cloud chaque nuit, immuable pendant 30 jours"
+        "Filtrage",
+        "Tout refusé par défaut entre les VLAN, puis règles explicites"
        ],
        [
-        "Copie hors ligne",
-        "Disque externe en rotation chaque semaine, rangé hors des locaux"
+        "Débit public",
+        "5 Mbit/s par client, priorité au personnel"
        ],
        [
-        "Restauration rapide",
-        "Clichés instantanés du volume de données à 7 h et 12 h"
+        "Radio",
+        "Deux points d'accès sur des canaux qui ne se recouvrent pas"
        ],
        [
-        "Rétention",
-        "30 jours de sauvegardes quotidiennes + 12 sauvegardes mensuelles"
+        "Suivi",
+        "Journaux conservés et mesure mensuelle du débit et de la latence"
        ]
       ]
      }
     ],
     "etapes": [
-     "Valider avec la direction et les responsables de service le classement des données et leurs RPO / RTO.",
-     "Rapatrier sur le serveur les données restées sur les postes avec une GPO de redirection de dossiers (Configuration utilisateur > Stratégies > Paramètres Windows > Redirection de dossiers), et prévenir les utilisateurs.",
-     "Sur le NAS, créer un volume en RAID, un LUN iSCSI réservé aux sauvegardes et un compte dédié ; le connecter au serveur avec l'Initiateur iSCSI (Gestionnaire de serveur > Outils), puis le mettre en ligne dans Gestion des disques.",
-     "Installer la fonctionnalité : Gestionnaire de serveur > Gérer > Ajouter des rôles et fonctionnalités > Fonctionnalités > Sauvegarde Windows Server.",
-     "Planifier la sauvegarde : Outils > Sauvegarde Windows Server > Sauvegarde locale > Planification de sauvegarde. Choisir Personnalisé, ajouter le volume de données (et État du système sur le contrôleur de domaine), régler l'heure sur 22 h, puis choisir « Sauvegarder sur un disque dur dédié aux sauvegardes » et sélectionner le LUN du NAS.",
-     "Mettre en place la réplication : installer le rôle Réplication DFS sur SRV-FIC01 et SRV-FIC02, puis dans la console Gestion DFS > Réplication > Nouveau groupe de réplication, répliquer les dossiers BureauEtudes et Comptabilite ; ajouter SRV-FIC02 comme cible de ces dossiers dans l'espace de noms DFS.",
-     "Activer les clichés instantanés : propriétés du volume de données > onglet Clichés instantanés > Activer, puis Paramètres > Planification à 7 h et 12 h.",
-     "Externaliser : sur le NAS, créer une tâche de sauvegarde chiffrée vers le stockage cloud avec l'immuabilité activée, et organiser la rotation hebdomadaire du disque externe.",
-     "Rédiger le PRA : ordre de redémarrage (1. AD et DNS, 2. serveur de fichiers et données critiques, 3. autres services), procédures de restauration, liste des intervenants, et une copie papier conservée hors du SI."
+     "Valider avec la direction la liste des usages, leurs priorités et la charte d'accès du public.",
+     "Sauvegarder la configuration actuelle des équipements et prévenir le personnel de l'intervention, prévue un jour de fermeture.",
+     "Créer les VLAN sur le commutateur, nommer chacun d'eux et affecter les ports des postes, des imprimantes et du serveur.",
+     "Configurer la liaison agrégée vers le routeur et vers les points d'accès, en autorisant seulement les VLAN nécessaires.",
+     "Créer sur le routeur une sous-interface par VLAN et activer la distribution d'adresses pour chaque sous-réseau.",
+     "Écrire les règles de filtrage : refus par défaut, puis ouverture du personnel vers le serveur et les imprimantes, et des visiteurs vers internet uniquement.",
+     "Associer un nom de réseau Wi-Fi à chaque VLAN, activer le chiffrement pour le personnel et le portail captif pour le public.",
+     "Tester depuis un appareil de chaque réseau, comparer les mesures avec les relevés initiaux et corriger les règles si besoin.",
+     "Mettre à jour le schéma, le plan d'adressage et la procédure de retour arrière, puis les remettre à la direction."
     ]
    }
   ],
@@ -470,90 +470,137 @@
    {
     "id": "a1",
     "level": 0,
-    "text": "Différencier les types de sauvegarde et PCA/PRA"
+    "text": "Différencier les types de VLAN"
    },
    {
     "id": "a2",
     "level": 0,
-    "text": "Proposer une politique de sauvegarde adaptée aux besoins métiers"
+    "text": "Proposer une segmentation adaptée aux usages"
    },
    {
     "id": "a3",
     "level": 0,
-    "text": "Pratiquer des outils de sauvegarde et de stockage NAS"
+    "text": "Pratiquer la configuration d'un commutateur et d'un point d'accès"
    },
    {
     "id": "a4",
     "level": 0,
-    "text": "Anticiper un Plan de Reprise d'Activité (PRA)"
+    "text": "Anticiper l'évolution d'un petit réseau"
    }
   ],
   "motsCles": [
    {
     "id": "k1",
     "level": 0,
-    "text": "PCA/PRA",
-    "detail": "Le PCA (plan de continuité d'activité) maintient les activités critiques pendant un incident, souvent en mode dégradé ; le PRA (plan de reprise d'activité) regroupe les procédures pour redémarrer et restaurer le SI après un incident majeur. NeoLink n'avait ni l'un ni l'autre au moment de la panne."
+    "text": "VLAN",
+    "detail": "Réseau local virtuel : il sépare logiquement des appareils branchés sur le même matériel. À la médiathèque, il permet d'isoler les visiteurs du personnel sans tirer de nouveaux câbles."
    },
    {
     "id": "k2",
     "level": 0,
-    "text": "NAS",
-    "detail": "Network Attached Storage : équipement de stockage relié au réseau, avec plusieurs disques souvent en RAID, qui met ses volumes à disposition des serveurs et des postes. Chez NeoLink, il peut servir de cible dédiée aux sauvegardes."
+    "text": "Point d'accès",
+    "detail": "Équipement qui relie les appareils sans fil au réseau câblé. Sa capacité est partagée entre tous les clients connectés, ce qui explique une partie des ralentissements aux heures d'affluence."
    },
    {
     "id": "k3",
     "level": 0,
-    "text": "Volume de données",
-    "detail": "Quantité de données stockées (en Go ou To). Elle détermine la capacité de stockage nécessaire, la durée des sauvegardes et le temps de restauration ; chez NeoLink, elle a fortement augmenté."
+    "text": "Débit",
+    "detail": "Quantité de données transmises par seconde, exprimée en bits par seconde. Il détermine le confort des usages gourmands et doit être réparti selon les priorités de la médiathèque."
    },
    {
     "id": "k4",
     "level": 0,
-    "text": "Niveau de criticité",
-    "detail": "Degré d'importance d'une donnée ou d'un service, mesuré par l'impact de son indisponibilité ou de sa perte. Il fixe le RPO et le RTO : les projets clients ne peuvent pas attendre autant que le dossier commun."
+    "text": "Latence",
+    "detail": "Durée d'un aller-retour entre deux appareils, exprimée en millisecondes. Une application de gestion y est très sensible, car elle échange de nombreux petits messages."
    },
    {
     "id": "k5",
     "level": 0,
-    "text": "Mécanisme de partage",
-    "detail": "Moyen de rendre des données accessibles à plusieurs utilisateurs (partage SMB, espace de noms DFS). À ne pas confondre avec les mécanismes de réplication cités dans l'énoncé, qui copient les données sur un autre serveur."
+    "text": "SSID",
+    "detail": "Nom d'un réseau sans fil diffusé par un point d'accès. Un même équipement peut en proposer plusieurs, chacun relié à un VLAN différent."
    },
    {
     "id": "k6",
     "level": 0,
-    "text": "RPO/RTO",
-    "detail": "Le RPO (Recovery Point Objective) est la perte de données maximale acceptable : il fixe la fréquence des sauvegardes. Le RTO (Recovery Time Objective) est la durée d'interruption maximale acceptable : il fixe la rapidité de la reprise."
+    "text": "Portail captif",
+    "detail": "Page affichée avant l'accès à internet, qui présente la charte et peut demander une identification. Il encadre l'accès du public sans remplacer le filtrage."
    },
    {
     "id": "k7",
     "level": 0,
-    "text": "Panne matérielle",
-    "detail": "Défaillance d'un composant physique (disque, alimentation, carte mère, contrôleur RAID) qui rend l'équipement indisponible. C'est l'incident qui a bloqué plusieurs services de NeoLink."
+    "text": "Pare-feu",
+    "detail": "Équipement ou logiciel qui autorise ou refuse les communications selon des règles. Il contrôle ici les échanges entre les réseaux virtuels et vers internet."
    },
    {
     "id": "k8",
     "level": 0,
-    "text": "Serveur de fichiers",
-    "detail": "Serveur qui stocke les documents de l'entreprise et les met à disposition par des partages réseau. Celui de NeoLink concentrait les données critiques de plusieurs services : c'était un point unique de défaillance."
+    "text": "Commutateur administrable",
+    "detail": "Commutateur dont on peut configurer les ports, les VLAN et la surveillance. C'est la condition matérielle de la segmentation proposée."
    },
    {
     "id": "k9",
     "level": 0,
-    "text": "Stratégie de sauvegarde",
-    "detail": "Ensemble des choix qui encadrent les sauvegardes : quoi sauvegarder, à quelle fréquence, avec quel type, sur quel support et combien de temps les garder (rétention)."
+    "text": "Plan d'adressage",
+    "detail": "Répartition des sous-réseaux et des plages d'adresses entre les usages. Il rend les règles lisibles et évite les conflits lors des ajouts d'équipements."
    },
    {
     "id": "k10",
     "level": 0,
-    "text": "Données critiques",
-    "detail": "Données dont la perte ou l'indisponibilité bloque l'activité ou cause un préjudice important (projets clients, comptabilité, comptes de l'AD). Elles sont restaurées en priorité."
+    "text": "Qualité de service",
+    "detail": "Ensemble de réglages qui donnent la priorité à certains trafics. Le logiciel de prêt passe ainsi avant la navigation du public quand la liaison est chargée."
    },
    {
     "id": "k11",
     "level": 0,
-    "text": "Espace partagé",
-    "detail": "Dossier réseau accessible à plusieurs utilisateurs selon leurs droits. Chez NeoLink, certains documents restent sur les postes, hors de ces espaces, et ne sont donc pas sauvegardés."
+    "text": "Liaison agrégée",
+    "detail": "Lien qui transporte plusieurs VLAN sur un même câble en marquant chaque trame. Il relie le commutateur au routeur et aux points d'accès."
+   }
+  ],
+  "syntheseIntro": "La segmentation d'un réseau local organise les usages sur un même matériel, contrôle les échanges entre eux et protège les services dont l'activité dépend.",
+  "notions": [
+   {
+    "id": "n1",
+    "level": 0,
+    "text": "Domaine de diffusion",
+    "detail": "Ensemble des appareils qui reçoivent les messages envoyés à tous. Plus il est grand, plus ce trafic occupe le réseau : le découper en VLAN réduit le bruit et améliore la lisibilité."
+   },
+   {
+    "id": "n2",
+    "level": 0,
+    "text": "Isolation et disponibilité",
+    "detail": "Isoler les usages protège les données, mais aide aussi la disponibilité : une surcharge ou une erreur dans le réseau du public ne bloque plus le travail du personnel."
+   },
+   {
+    "id": "n3",
+    "level": 0,
+    "text": "Mesurer avant de corriger",
+    "detail": "Une mesure datée avant l'intervention permet de prouver le gain obtenu et d'éviter de modifier plusieurs réglages au hasard."
+   }
+  ],
+  "questions": [
+   {
+    "id": "q1",
+    "level": 0,
+    "text": "Pourquoi ne pas tout laisser sur le même réseau ?",
+    "detail": "Un réseau unique permet à n'importe quel appareil connecté de découvrir les autres. Les visiteurs peuvent alors atteindre l'imprimante ou le poste de prêt, et un appareil infecté se propage plus facilement. La séparation limite ce que chacun voit et rend les incidents plus simples à localiser."
+   },
+   {
+    "id": "q2",
+    "level": 0,
+    "text": "Un VLAN remplace-t-il un pare-feu ?",
+    "detail": "Non. Le VLAN sépare les réseaux au niveau du commutateur, mais dès qu'un routage existe entre eux, seules des règles de filtrage décident de ce qui passe. Les deux se complètent : le premier organise, le second contrôle."
+   },
+   {
+    "id": "q3",
+    "level": 0,
+    "text": "Que faire si le mercredi reste lent après les changements ?",
+    "detail": "On compare les nouvelles mesures aux relevés initiaux, à la même heure. Si la latence reste élevée, on vérifie la répartition des clients entre les points d'accès, le canal utilisé, puis la saturation de la liaison vers internet avant d'envisager un abonnement plus rapide."
+   },
+   {
+    "id": "q4",
+    "level": 0,
+    "text": "Comment expliquer la solution à une personne non technicienne ?",
+    "detail": "On peut comparer le réseau à un bâtiment : le matériel reste le même, mais on crée des pièces séparées avec des portes. Le public a accès à la salle qui lui est destinée, le personnel garde la sienne, et chaque porte n'ouvre que ce qui est prévu."
    }
   ]
  }

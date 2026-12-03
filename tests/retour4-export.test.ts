@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS, type Content, type ListItem, type Meta } from "@/lib/
 import fixture from "./fixtures/retour4.json";
 
 /**
- * Prosit retour 4 de référence (rendu en cours, plan d'action remis dans l'ordre) exporté au style
+ * Prosit retour 4 de référence (entièrement fictif, au volume d'un vrai rendu) exporté au style
  * « Rapport (Times) » : c'est le rendu visé par « Générer le retour ».
  */
 const meta = fixture.meta as Meta;
@@ -36,9 +36,9 @@ describe("export du retour 4 de référence (style Rapport)", () => {
   it("met chaque élément du plan dans l'ordre titre → description → points → tableau → étapes → intérêt", async () => {
     const t = texts((await build()).doc);
     const order = (parts: string[]) => parts.map((s) => t.indexOf(s));
-    const etude = order(["Lister les types de sauvegarde", "Une sauvegarde est une copie", "Complète", "Ce qui est copié", "NeoLink peut combiner"]);
+    const etude = order(["Lister les types de VLAN", "Un VLAN est un réseau local virtuel", "Par port", "Critère de rattachement", "La médiathèque peut commencer"]);
     expect(etude.every((v, i) => v >= 0 && (i === 0 || v > etude[i - 1])), JSON.stringify(etude)).toBe(true);
-    const real = order(["Définir une solution selon", "La solution proposée à NeoLink", "Pourquoi un LUN iSCSI", "Choix pour NeoLink", "Valider avec la direction"]);
+    const real = order(["Définir une solution selon", "La solution proposée à la médiathèque", "Pourquoi un VLAN de gestion", "Choix pour les Tilleuls", "Valider avec la direction"]);
     expect(real.every((v, i) => v >= 0 && (i === 0 || v > real[i - 1])), JSON.stringify(real)).toBe(true);
   });
 

@@ -1,71 +1,66 @@
 Cadrage du bloc
-SI et Sécurité 2026-27 ETU
+Réseaux (exemple fictif)
 
-* [Cadrage du bloc](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/index.html)
-* [Preparation of the virtual architecture](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Sequence_de_preparation.html)
-* [LE PROJET](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/0_-_Projet.html)
-* [1 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_SI.html)
-* [4 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Sauvegarde_1.html)
-* [5 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html)
+* [Cadrage du bloc](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/index.html)
+* [LE PROJET](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/projet.html)
+* [4 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle4.html)
+* [5 - Boucle PBL](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html)
 *
 
-* [contenu](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#content)
+* [contenu](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#content)
 
 5 - Boucle PBL
 
-* [5-Boucle PBL](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#hN5)
-* [Corbeille d'exercices ](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#hN17)
+* [5-Boucle PBL](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#a)
+* [Corbeille d'exercices ](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#b)
 
 5-Boucle PBL
 Objectifs d'apprentissage
-[2] Expliquer le principe de DMZ et du filtrage réseau
-[4] Analyser la sécurité de manière holistique (attaques)
-[3] Préparer et configurer un pare-feu
-[5] Réorganiser la sécurité globale d'une infrastructure
-[1] Rappeler le cadre légal (RGPD / LPM)
+[2] Expliquer le principe des réseaux virtuels (VLAN)
+[4] Analyser les causes d'un réseau saturé
+[3] Configurer un point d'accès Wi-Fi
+[5] Concevoir une architecture réseau segmentée
+[1] Citer les règles d'hébergement d'un accès public
 Sujet
-[Énoncé](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-Prosit : Tout le monde pensait être protégé...
-Depuis plusieurs mois, NeoLink Industries poursuit la modernisation de son système d'information. Les utilisateurs sont désormais centralisés, les espaces de stockage sont organisés et une stratégie de sauvegarde commence à être mise en place.
-Pourtant, malgré ces améliorations, plusieurs événements récents inquiètent la direction.
-Parallèlement, un nouveau portail web destiné aux clients doit être déployé prochainement. Ce service devra être accessible depuis Internet tout en préservant la sécurité des ressources internes de l'entreprise.
-Certains responsables rappellent également l'importance du principe du moindre privilège dans l'attribution des droits d'accès ainsi que la nécessité de respecter les obligations liées au RGPD concernant la protection des données.
-[Ressources pour les étudiants](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-[Cybersécurité](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Énoncé](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
+Prosit : Le Wi-Fi des Tilleuls
+La Médiathèque des Tilleuls propose depuis peu un accès Wi-Fi à ses visiteurs. Les bibliothécaires utilisent le même réseau pour gérer les prêts.
+Depuis l'ouverture de cet accès, le logiciel de prêt ralentit chaque mercredi après-midi, et un visiteur a signalé qu'il voyait l'imprimante de l'accueil.
+La direction souhaite séparer les usages sans remplacer tout le matériel, et veut savoir quelles obligations s'appliquent à un accès ouvert au public.
+[Ressources pour les étudiants](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
+[Généralités](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
 
-* [Guide d'hygiène informatique ANSSI (42 mesures)](https://messervices.cyber.gouv.fr/guides/guide-dhygiene-informatique?utm_source=chatgpt.com)
-* [Cybermalveillance.gouv.fr](https://cyber.gouv.fr/?utm_source=chatgpt.com)
-https://www.cnil.fr/fr/securite-des-donnees-les-mesures-dhygiene-pour-proteger-votre-systeme-dinformation
-https://www.fortinet.com/fr/resources/cyberglossary/types-of-cyber-attacks
+* [Guide des réseaux locaux](https://reseaux.example.org/guide-lan?utm_source=chatgpt.com)
+* [Portail de sensibilisation](https://securite.example.org/?utm_source=chatgpt.com)
+https://donnees.example.org/obligations-acces-public
+https://reseaux.example.org/panorama-des-pannes
 
-[Firewall](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Wi-Fi](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
 
-Fortinet - Définition du pare-feu : Qu’est-ce qu’un pare-feu réseau ?
-https://www.fortinet.com/fr/resources/cyberglossary/firewall
-Vidéo Firewall : comprendre l'essentiel en 7 minutes
-https://www.youtube.com/watch?v=6Swt51w3EjY&t=40s
+Définition d'un point d'accès : à quoi sert-il ?
+https://reseaux.example.org/point-acces
+Vidéo Wi-Fi : comprendre les canaux
+https://www.youtube.com/watch?v=exemple0001&t=40s
 
-[DMZ](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[VLAN](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
 
-* ANSSI- Recommandations pour choisir des pare-feux maîtrisés dans les zones exposées à Internet
-https://cyber.gouv.fr/publications/recommandations-pour-choisir-des-pare-feux-maitrises-dans-les-zones-exposees-internet
+* Recommandations pour choisir des pare-feux dans un petit réseau
+https://securite.example.org/publications/pare-feux-maitrises-petit-reseau
 Chapitre 2
 
-[Journalisation Windows](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-https://learn.microsoft.com/fr-fr/shows/inside/event-viewer
-[RGPD](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-[Mesures d’hygiène pour protéger un SI - CNIL](https://www.cnil.fr/fr/securite-des-donnees-les-mesures-dhygiene-pour-proteger-votre-systeme-dinformation?utm_source=chatgpt.com)
+[Journalisation Windows](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
+https://documentation.example.org/event-viewer
+[Obligations](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
+[Accès public : les obligations](https://donnees.example.org/obligations-acces-public?utm_source=chatgpt.com)
 
-[Évaluation](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-[Modalité](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-Corbeille : Filtrage (à faire après le workshop)
-[Exercice rédactionnel](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Évaluation](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
+[Modalité](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
+Corbeille : Adressage (à faire après le workshop)
+[Exercice rédactionnel](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
 Corbeille d'exercices
 Sujet
-[Ressources pour les étudiants](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-[Corbeille_Filtrage (Corrige).pdf [pdf]](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/res/Corbeille_Filtrage__Corrige_.pdf)
-[Évaluation](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
-[Exercice rédactionnel](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Securite.html#)
+[Ressources pour les étudiants](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle5.html#)
+[Corbeille_Adressage (Corrige).pdf [pdf]](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/res/corrige.pdf)
 
-* [Précédent](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Sauvegarde_1.html)
-* [Suivant](https://scenari.cesi.fr/scenari/cas/Diffusion_PGE_FISA_INFO_A3_-_SI_et_securite_-_ETU/Assemblage_Supervision.html)
+* [Précédent](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle4.html)
+* [Suivant](https://scenari.cesi.fr/scenari/cas/Exemple_fictif/boucle6.html)
