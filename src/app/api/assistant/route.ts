@@ -20,8 +20,10 @@ const BodySchema = z.object({
   type: DocTypeSchema,
   /** Rubrique en cours, donnée comme indice à l'assistant. */
   focus: z.string().max(200).optional(),
+  /** Réponse longue attendue (rubrique entière renvoyée au complet). */
+  long: z.boolean().optional(),
   messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(20000) }))
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(60000) }))
     .min(1)
     .max(40)
     .refine((m) => m[m.length - 1].role === "user", "Le dernier message doit venir de l'utilisateur"),
@@ -50,7 +52,7 @@ export function POST(req: Request) {
           const messages = body.messages.map((m, i) =>
             i === body.messages.length - 1 ? { role: m.role, content: `${context}\n\n---\nDemande de l'étudiant :\n${m.content}` } : m,
           );
-          for await (const ev of streamAgent({ instructions: buildInstructions(), input: messages, signal: req.signal })) {
+          for await (const ev of streamAgent({ instructions: buildInstructions(), input: messages, signal: req.signal, maxTokens: body.long ? 12000 : undefined })) {
             if (ev.type === "text") send({ t: "delta", text: ev.text });
             else send({ t: "sources", sources: ev.sources });
           }

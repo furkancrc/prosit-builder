@@ -37,7 +37,7 @@ async function postCompatible(body: unknown, signal?: AbortSignal): Promise<Resp
  * Appelle l'Agent API de Perplexity en streaming (SSE) et renvoie le texte au fil de l'eau,
  * puis les sources de la recherche web.
  */
-export async function* streamAgent(opts: { instructions: string; input: ChatMessage[]; signal?: AbortSignal }): AsyncGenerator<AgentEvent> {
+export async function* streamAgent(opts: { instructions: string; input: ChatMessage[]; signal?: AbortSignal; maxTokens?: number }): AsyncGenerator<AgentEvent> {
   const { model, provider } = assistantConfig();
   const askPerplexity = () =>
     fetch(ENDPOINT, {
@@ -49,7 +49,7 @@ export async function* streamAgent(opts: { instructions: string; input: ChatMess
         instructions: opts.instructions,
         input: opts.input.map((m) => ({ type: "message", role: m.role, content: m.content })),
         tools: [{ type: "web_search" }],
-        max_output_tokens: 4000,
+        max_output_tokens: opts.maxTokens ?? 4000,
         stream: true,
       }),
     });

@@ -10,7 +10,7 @@ import { effectiveMeta, prositTitle } from "@/lib/meta";
 import { channelName, type PresentationMessage } from "@/lib/presentation";
 import type { Content, DocType, GenerationInfo, HelpLink, ListItem, Meta, MetaPatch, Settings } from "@/lib/schema";
 import { formatProsit, countChanges } from "@/lib/format";
-import { coerceContent, emptyContent, getTemplate, isContentEmpty, mergeAllerIntoRetour, mergeImported, retourToAller, sectionNumbers, type FieldDef, type ImportMergeStats } from "@/lib/templates";
+import { coerceContent, emptyContent, getTemplate, isContentEmpty, mergeAllerIntoRetour, mergeImported, retourToAller, sectionNumbers, type FieldDef, type ImportMergeStats, type SectionDef } from "@/lib/templates";
 import { DOC_STYLES, toRoman, type DocStyle } from "@/lib/doc-model";
 import { textForTextField, textToListItems } from "@/lib/ai/insert";
 import { newItemId } from "@/lib/list-ops";
@@ -18,6 +18,8 @@ import { mapScroll, type Anchor } from "@/lib/scroll-sync";
 import { toggleColorMode } from "@/lib/theme-client";
 import { AssistantPanel, type AssistantApi, type FocusField, type FocusSection } from "./AssistantPanel";
 import { AssistMenu } from "./AssistMenu";
+import { BlockAssist } from "./BlockAssist";
+import { applyBlock, blockFields, buildBlockPrompt, type BlockChanges } from "@/lib/ai/block";
 import { buildTargetPrompt, writeLabel, type AssistAction, type AssistTarget } from "@/lib/ai/targets";
 import { genKindFor, type StructuredPatch } from "@/lib/ai/structured";
 import { DownloadDialog } from "./DownloadDialog";
@@ -248,7 +250,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   const assistantApi = useRef<AssistantApi | null>(null);
 
   /** Bouton de l'assistant d'un élément ou d'un champ : ouvre le panneau et envoie la demande ciblée. */
-  const assistTarget = (target: AssistTarget, action: AssistAction) => {
+  const assistTarget = (target: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction) => {
     setAssistantOpen(true);
     // « Rédiger » un élément : réponse JSON structurée (définition, justification, élément du plan)
     if (action === "write" && target.kind === "item" && target.gen) {
@@ -256,6 +258,15 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
       return;
     }
     const { prompt, label } = buildTargetPrompt(target, action);
+    assistantApi.current?.ask(prompt, label, target);
+  };
+
+  /** Bouton IA d'une rubrique : consigne libre, la réponse ne modifie que cette rubrique (après clic sur « Appliquer »). */
+  const assistBlock = (section: SectionDef, instruction: string) => {
+    const fields = blockFields(section, history.get().docs[tab].content);
+    const target: AssistTarget = { kind: "block", tab, section: section.title, nonce: newItemId(), fields };
+    setAssistantOpen(true);
+    const { prompt, label } = buildBlockPrompt(target, instruction);
     assistantApi.current?.ask(prompt, label, target);
   };
 
@@ -278,6 +289,14 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   /** Applique la réponse de l'assistant à l'élément / au champ visé (annulable). */
   const applyToTarget = (target: AssistTarget, patch: StructuredPatch) => {
     const content = history.get().docs[target.tab].content;
+    if (target.kind === "block") {
+      if (patch.text === undefined) return;
+      const changed = applyBlock(target, JSON.parse(patch.text) as BlockChanges, content);
+      const next = Object.keys(changed).reduce((c, key) => formatField(target.tab, c, key), { ...content, ...changed });
+      setDoc(target.tab, { content: next });
+      setNotice(`Rubrique « ${target.section} » mise à jour par l’assistant (Ctrl+Z pour annuler).`);
+      return;
+    }
     const current = content[target.fieldKey];
     if (target.kind === "field") {
       if (patch.text === undefined) return;
@@ -830,10 +849,13 @@ ${add}` : add;
                 onFocusCapture={() => setActive(navIdx)}
                 className={`scroll-mt-48 rounded-sm border bg-surface px-4 py-4 transition-colors ${active === navIdx ? "border-ink/40" : "border-line"}`}
               >
-                <h2 className="title-cesi mb-3 text-base">
-                  {n && <span className="mr-2 text-muted">{toRoman(n)}</span>}
-                  <span className="underline-accent">{s.title}</span>
-                </h2>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="title-cesi text-base">
+                    {n && <span className="mr-2 text-muted">{toRoman(n)}</span>}
+                    <span className="underline-accent">{s.title}</span>
+                  </h2>
+                  {s.fields.some((f) => f.kind !== "role") && <BlockAssist label={s.title} onSubmit={(ins) => assistBlock(s, ins)} />}
+                </div>
                 <div className={isRoles ? "grid gap-3 sm:grid-cols-2" : "space-y-4"}>
                   {s.fields.map((f) => (
                     <FieldEditor
@@ -950,7 +972,7 @@ function FieldEditor({
   value: Content[string];
   onChange: (v: Content[string]) => void;
   assistContext: { tab: DocType; section: string };
-  onAssist: (target: AssistTarget, action: AssistAction) => void;
+  onAssist: (target: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction) => void;
 }) {
   const id = `f-${field.key}`;
   if (field.kind === "role") {
@@ -1023,9 +1045,9 @@ function TextFieldWithAssist({
   value: string;
   onChange: (v: string) => void;
   assistContext: { tab: DocType; section: string };
-  onAssist: (target: AssistTarget, action: AssistAction) => void;
+  onAssist: (target: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction) => void;
 }) {
-  const target: AssistTarget = { kind: "field", ...assistContext, fieldKey: field.key, fieldLabel: field.label, text: value };
+  const target: Exclude<AssistTarget, { kind: "block" }> = { kind: "field", ...assistContext, fieldKey: field.key, fieldLabel: field.label, text: value };
   return (
     <div className="relative">
       <textarea

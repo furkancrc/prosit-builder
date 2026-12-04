@@ -6,6 +6,7 @@ import { api, saveHelpLinks } from "@/lib/client-api";
 import { mergeLinks, parseBulkSources, type HelpLink } from "@/lib/sources";
 import { extractInsertable, INSERT_FENCE } from "@/lib/ai/insert";
 import { targetPatch, type AssistTarget } from "@/lib/ai/targets";
+import { blockDisplay, parseBlockAnswer } from "@/lib/ai/block";
 import { patchToMarkdown, type StructuredPatch } from "@/lib/ai/structured";
 import type { DocType } from "@/lib/schema";
 import { Inline } from "./RichView";
@@ -150,6 +151,8 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
           prositId,
           type: target?.tab ?? tab,
           focus: target?.section ?? focus?.title,
+          // une rubrique entière est renvoyée au complet : réponse plus longue autorisée
+          long: target?.kind === "block",
           messages: [...history.map((m) => ({ role: m.role, content: m.content })), { role: "user", content: prompt.trim() }],
         }),
       });
@@ -394,7 +397,10 @@ function AssistantMessage({
   onInsert: Props["onInsert"];
   onApply: Props["onApply"];
 }) {
-  const patch = streaming || !msg.target ? null : (msg.structured ?? targetPatch(msg.content));
+  const block = msg.target?.kind === "block" ? msg.target : null;
+  const changes = block && !streaming ? parseBlockAnswer(block, msg.content) : null;
+  const patch: StructuredPatch | null = streaming || !msg.target ? null : block ? (changes && { text: JSON.stringify(changes) }) : (msg.structured ?? targetPatch(msg.content));
+  const shown = block ? blockDisplay(block, msg.content, streaming) : msg.content;
   const [applied, setApplied] = useState(false);
   const insertable = streaming || msg.target ? null : extractInsertable(msg.content);
   const [field, setField] = useState(0);
@@ -403,8 +409,11 @@ function AssistantMessage({
 
   return (
     <div className="space-y-2">
-      {msg.content ? <Markdown text={msg.content} sources={msg.sources} /> : streaming && <p className="animate-pulse text-xs text-muted">Lecture du prosit et des liens, recherche…</p>}
+      {msg.content ? <Markdown text={shown} sources={msg.sources} /> : streaming && <p className="animate-pulse text-xs text-muted">Lecture du prosit et des liens, recherche…</p>}
       {msg.warning && <p className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs">{msg.warning}</p>}
+      {block && !streaming && !changes && !msg.error && msg.content && (
+        <p className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs">Réponse incomplète ou mal formée : rien à appliquer. Relance la demande, au besoin avec une consigne plus ciblée.</p>
+      )}
       {msg.error && <p className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-xs">{msg.error}</p>}
       {msg.sources && msg.sources.length > 0 && !streaming && (
         <details className="text-xs text-muted">
@@ -425,7 +434,7 @@ function AssistantMessage({
           <button
             className="btn btn-ghost px-2 py-1 text-xs"
             onClick={() => {
-              navigator.clipboard.writeText(insertable ?? (msg.structured ? msg.content : (patch?.detail ?? patch?.text ?? msg.content))).then(() => {
+              navigator.clipboard.writeText(insertable ?? (block || msg.structured ? shown : (patch?.detail ?? patch?.text ?? msg.content))).then(() => {
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
               });
@@ -442,7 +451,7 @@ function AssistantMessage({
               }}
               title="Remplace le texte visé par la proposition (Ctrl+Z pour annuler)"
             >
-              {applied ? "Appliqué ✓" : msg.target.kind === "item" ? "Appliquer à l’élément" : `Appliquer à « ${msg.target.fieldLabel} »`}
+              {applied ? "Appliqué ✓" : msg.target.kind === "item" ? "Appliquer à l’élément" : `Appliquer à « ${msg.target.kind === "block" ? msg.target.section : msg.target.fieldLabel} »`}
             </button>
           )}
           {insertable && target && (

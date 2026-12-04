@@ -37,7 +37,7 @@ export type FieldDef =
       asTable?: string[];
       /** Éléments structurés du plan d'action (description, points, étapes, intérêt). */
       plan?: boolean;
-      /** Contenu écrit par l'étudiant ou donné par l'école (AAV) : aucun bouton ✦, jamais rédigé ni modifié par l'IA. */
+      /** Contenu écrit par l'étudiant ou donné par l'école (AAV) : ni bouton ✦ par élément ni génération, modifié par l'IA seulement sur consigne pour la rubrique. */
       noAi?: boolean;
     })
   /** Champ court affiché « Libellé : valeur » en gras (section Rôles). */

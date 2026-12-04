@@ -1,4 +1,5 @@
 import type { DocType } from "../schema";
+import type { BlockField } from "./block";
 import { extractFence, stripCitations } from "./insert";
 import type { GenKind, StructuredPatch } from "./structured";
 
@@ -11,7 +12,9 @@ export type AssistAction = "fix" | "improve" | "write";
 /** Ce que vise un bouton assistant : un élément de liste, ou un champ texte (Contexte, Problématique…). */
 export type AssistTarget =
   | { kind: "item"; tab: DocType; section: string; fieldKey: string; fieldLabel: string; itemId: string; text: string; detail?: string; detailLabel?: string; gen?: GenKind; existing?: StructuredPatch }
-  | { kind: "field"; tab: DocType; section: string; fieldKey: string; fieldLabel: string; text: string };
+  | { kind: "field"; tab: DocType; section: string; fieldKey: string; fieldLabel: string; text: string }
+  /** Une rubrique entière modifiée selon une consigne libre ; `nonce` identifie la demande. */
+  | { kind: "block"; tab: DocType; section: string; nonce: string; fields: BlockField[] };
 
 export const ACTION_LABELS: Record<AssistAction, string> = {
   fix: "Corriger les fautes",
@@ -22,12 +25,12 @@ export const ACTION_LABELS: Record<AssistAction, string> = {
 const short = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** Libellé affiché dans le menu pour l'action « Rédiger ». */
-export function writeLabel(t: AssistTarget): string {
+export function writeLabel(t: Exclude<AssistTarget, { kind: "block" }>): string {
   return t.kind === "item" ? `Rédiger « ${t.detailLabel ?? "l’explication"} »` : `Rédiger « ${t.fieldLabel} »`;
 }
 
 /** Demande envoyée à l'assistant, et libellé court affiché dans la discussion. */
-export function buildTargetPrompt(t: AssistTarget, action: AssistAction): { prompt: string; label: string } {
+export function buildTargetPrompt(t: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction): { prompt: string; label: string } {
   const where = `rubrique « ${t.section} »${t.fieldLabel !== t.section ? `, partie « ${t.fieldLabel} »` : ""}, prosit ${t.tab}`;
   const keepStyle = "Garde le sens, le niveau de langue et le style de l'étudiant.";
 
