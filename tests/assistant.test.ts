@@ -106,7 +106,7 @@ describe("flux Perplexity", () => {
       { type: "text", text: "a" },
       { type: "sources", sources: [{ url: "https://y.fr", title: "https://y.fr" }] },
     ]);
-    expect(() => parseEvent({ type: "error", error: { message: "quota" } })).toThrow(/quota/);
+    expect(() => parseEvent({ type: "error", error: { message: "quota" } })).toThrow(expect.objectContaining({ detail: expect.stringContaining("quota") }));
   });
 });
 

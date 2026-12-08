@@ -29,7 +29,7 @@ async function postCompatible(body: unknown, signal?: AbortSignal): Promise<Resp
     });
   } catch (e) {
     if (signal?.aborted) throw e;
-    throw new AiError(502, "service injoignable, vérifie AI_BASE_URL", "compatible");
+    throw new AiError(502, "service injoignable, vérifie AI_BASE_URL");
   }
 }
 
@@ -153,7 +153,7 @@ async function completeCompatible(opts: Parameters<typeof completeJson>[0]): Ret
     const body = await res.text();
     if (!res.ok) {
       const next = nextMode(mode, res.status, body);
-      if (!next) throw new AiError(res.status, body, "compatible");
+      if (!next) throw new AiError(res.status, body);
       mode = next;
       continue;
     }
@@ -161,7 +161,7 @@ async function completeCompatible(opts: Parameters<typeof completeJson>[0]): Ret
     try {
       j = JSON.parse(body);
     } catch {
-      throw new AiError(502, "réponse illisible", "compatible");
+      throw new AiError(502, "réponse illisible");
     }
     return { content: j.choices?.[0]?.message?.content ?? "", sources: [], truncated: j.choices?.[0]?.finish_reason === "length" };
   }

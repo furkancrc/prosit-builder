@@ -29,6 +29,8 @@ import { ListEditor } from "./ListEditor";
 import { MetaForm } from "./MetaForm";
 import { Preview } from "./Preview";
 import { FullscreenPreview } from "./FullscreenPreview";
+import { ScribeView } from "./ScribeView";
+import { isScribe } from "@/lib/scribe";
 import { useHistory } from "./useHistory";
 import { SaveIndicator, useSaver } from "./useSaver";
 import {
@@ -43,7 +45,7 @@ import {
   IconPresent,
   IconPrev,
   IconRedo,
-  IconSparkle,
+  IconEdit,
   IconTrash,
   IconUndo,
   IconUpload,
@@ -125,6 +127,19 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   const sectionNums = sectionNumbers(template);
   const meta = useMemo(() => effectiveMeta(base, tab, tab === "retour" ? doc.overrides : null), [base, tab, doc.overrides]);
   const filename = buildFilename(settings.filenameTemplate, meta, tab);
+
+  // ---------- prise de notes (quand je suis le scribe) ----------
+  const iAmScribe = isScribe(String(docs.retour.content.roleScribe || docs.aller.content.roleScribe || ""), meta.auteur || settings.auteur);
+  const [scribeOpen, setScribeOpen] = useState(search.get("scribe") === "1");
+  const retourMerged = useMemo(
+    () => (scribeOpen ? mergeAllerIntoRetour(docs.aller.content, docs.retour.content).content : null),
+    [scribeOpen, docs.aller.content, docs.retour.content],
+  );
+  const toggleScribe = (open: boolean) => {
+    setScribeOpen(open);
+    if (open) setAssistantOpen(false);
+    router.replace(open ? `?tab=${tab}&scribe=1` : `?tab=${tab}`, { scroll: false });
+  };
 
   /** Entrées de navigation : en-tête puis chaque section du template. */
   const navItems = useMemo(
@@ -236,7 +251,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
     router.replace(`?tab=${t}`, { scroll: false });
   };
 
-  // ---------- assistant IA ----------
+  // ---------- aide à la rédaction ----------
 
   /** Rubrique en cours, telle que vue par l'assistant (null pour l'en-tête et les rôles). */
   const focus = useMemo<FocusSection | null>(() => {
@@ -261,7 +276,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
     assistantApi.current?.ask(prompt, label, target);
   };
 
-  /** Bouton IA d'une rubrique : consigne libre, la réponse ne modifie que cette rubrique (après clic sur « Appliquer »). */
+  /** Bouton « Modifier » d'une rubrique : consigne libre, la réponse ne modifie que cette rubrique (après clic sur « Appliquer »). */
   const assistBlock = (section: SectionDef, instruction: string) => {
     const fields = blockFields(section, history.get().docs[tab].content);
     const target: AssistTarget = { kind: "block", tab, section: section.title, nonce: newItemId(), fields };
@@ -294,7 +309,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
       const changed = applyBlock(target, JSON.parse(patch.text) as BlockChanges, content);
       const next = Object.keys(changed).reduce((c, key) => formatField(target.tab, c, key), { ...content, ...changed });
       setDoc(target.tab, { content: next });
-      setNotice(`Rubrique « ${target.section} » mise à jour par l’assistant (Ctrl+Z pour annuler).`);
+      setNotice(`Rubrique « ${target.section} » mise à jour (Ctrl+Z pour annuler).`);
       return;
     }
     const current = content[target.fieldKey];
@@ -328,10 +343,10 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
 ${add}` : add;
     }
     setDoc(tab, { content: formatField(tab, { ...history.get().docs[tab].content, [field.key]: value }, field.key) });
-    setNotice(`Proposition de l’assistant ${mode === "append" ? "ajoutée à" : "mise à la place de"} « ${field.label} » (Ctrl+Z pour annuler).`);
+    setNotice(`Proposition ${mode === "append" ? "ajoutée à" : "mise à la place de"} « ${field.label} » (Ctrl+Z pour annuler).`);
   };
 
-  // ---------- « Générer le retour » (IA, section par section) ----------
+  // ---------- « Compléter le retour » (section par section) ----------
 
   useEffect(() => {
     api<{ generation: GenerationInfo }>(`/api/prosits/${prositId}/generer`)
@@ -343,7 +358,7 @@ ${add}` : add;
   const applyGenField = (key: string, value: Content[string]) =>
     update((s) => ({ ...s, docs: { ...s.docs, retour: { ...s.docs.retour, content: { ...s.docs.retour.content, [key]: value } } } }), genGroup.current ?? undefined);
 
-  /** AAV lus sur la page du prosit : recopiés tels quels (jamais envoyés à l'IA). */
+  /** AAV lus sur la page du prosit : recopiés tels quels (jamais envoyés). */
   const setAav = (lines: string[]) => {
     const current = history.get().docs.retour.content;
     const prev = Array.isArray(current.objectifs) ? (current.objectifs as ListItem[]) : [];
@@ -514,6 +529,8 @@ ${add}` : add;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]") && e.key !== "F1") return;
+      // prise de notes ouverte : seuls annuler / rétablir restent actifs
+      if (scribeOpen && !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key))) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
       if (e.key === "F1") {
@@ -545,7 +562,7 @@ ${add}` : add;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, goTo, navItems.length, undo, redo]);
+  }, [active, goTo, navItems.length, undo, redo, scribeOpen]);
 
   // ---------- import d'un .docx ----------
 
@@ -666,8 +683,8 @@ ${add}` : add;
             </button>
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
-            <button className={`btn ${assistantOpen ? "border-ink" : ""}`} onClick={() => setAssistantOpen((o) => !o)} title="Assistant de rédaction (IA)" aria-pressed={assistantOpen}>
-              <IconSparkle /> <span className="hidden md:inline">Assistant</span>
+            <button className={`btn ${assistantOpen ? "border-ink" : ""}`} onClick={() => setAssistantOpen((o) => !o)} title="Aide à la rédaction" aria-pressed={assistantOpen}>
+              <IconEdit /> <span className="hidden md:inline">Rédaction</span>
             </button>
             <button className="btn" onClick={formatDocument} title="Mise en forme automatique : nettoie le texte, structure le plan d’action, fusionne les doublons (Ctrl+Z pour annuler)">
               <IconWand /> <span className="hidden md:inline">Mettre en forme</span>
@@ -714,6 +731,11 @@ ${add}` : add;
               {t}
             </button>
           ))}
+          {iAmScribe && (
+            <button className="btn btn-primary mb-1 ml-3 py-1 text-xs" onClick={() => toggleScribe(true)} title="Tu es le scribe : noter les définitions du groupe">
+              Prise de notes
+            </button>
+          )}
           <div className="ml-auto flex gap-1 pb-1 lg:hidden" role="group" aria-label="Affichage">
             {(["form", "preview"] as const).map((v) => (
               <button key={v} onClick={() => setMobileView(v)} className={`rounded-sm px-2.5 py-1 text-xs ${mobileView === v ? "bg-ink text-bg" : "text-muted"}`}>
@@ -784,7 +806,7 @@ ${add}` : add;
 
           {tab === "retour" && (
             <div className="flex flex-wrap items-center gap-3 rounded-sm border border-dashed border-line bg-surface px-4 py-3 text-xs text-muted">
-              <p className="min-w-0 flex-1">
+              <p className="min-w-60 flex-1">
                 Le retour est une <strong className="text-ink">fusion de l’aller</strong> enrichie : ajoute une <strong className="text-ink">définition</strong> sous
                 chaque élément et un <strong className="text-ink">statut</strong> à chaque piste (vert = validée, orange = partielle, rouge = non validée).
                 {merged.added > 0 && (
@@ -806,9 +828,9 @@ ${add}` : add;
               <button
                 className="btn btn-primary text-xs"
                 onClick={() => setGenRequest({})}
-                title="Coller la page Scenari du prosit : l’IA complète l’aller (définitions, hypothèses, plan d’action, tests)"
+                title="Coller la page Scenari du prosit pour compléter l’aller (définitions, hypothèses, plan d’action, tests)"
               >
-                <IconSparkle /> Générer le retour
+                <IconEdit /> Compléter le retour
               </button>
             </div>
           )}
@@ -817,7 +839,7 @@ ${add}` : add;
             <section className="rounded-sm border border-amber-500/50 bg-amber-500/5 px-4 py-3 text-sm" aria-label="Points à vérifier">
               <button className="flex w-full items-center gap-2 text-left" onClick={() => setChecksOpen((o) => !o)} aria-expanded={checksOpen}>
                 <span className="font-semibold">Points à vérifier ({generation.aVerifier.length})</span>
-                <span className="text-xs text-muted">signalés par l’IA ou par les contrôles automatiques</span>
+                <span className="text-xs text-muted">à relire avant de rendre</span>
                 <IconChevron className={`ml-auto shrink-0 transition-transform ${checksOpen ? "rotate-180" : ""}`} />
               </button>
               {checksOpen && (
@@ -905,6 +927,16 @@ ${add}` : add;
         </div>
       </div>
 
+      {retourMerged && (
+        <ScribeView
+          title={prositTitle(meta).title}
+          content={retourMerged}
+          onChange={(key, items, group) => setDoc("retour", { content: { ...history.get().docs.retour.content, [key]: items } }, group)}
+          onClose={() => toggleScribe(false)}
+          status={<SaveIndicator status={status} error={error} onRetry={retry} />}
+        />
+      )}
+
       {fullscreen && (
         <FullscreenPreview
           meta={meta}
@@ -949,7 +981,7 @@ ${add}` : add;
         onDone={(g) => {
           setGeneration(g);
           setChecksOpen(true);
-          setNotice("Retour généré : relis-le et traite les points à vérifier (Ctrl+Z annule toute la génération).");
+          setNotice("Retour complété : relis-le et traite les points à vérifier (Ctrl+Z annule tout).");
         }}
       />
 
@@ -1060,7 +1092,7 @@ function TextFieldWithAssist({
       />
       <AssistMenu
         className="absolute top-1 right-1"
-        title={`Assistant : corriger ou rédiger « ${field.label} »`}
+        title={`Corriger ou rédiger « ${field.label} »`}
         items={[
           { label: "Corriger les fautes", onSelect: () => onAssist(target, "fix"), disabled: !value.trim() },
           { label: "Améliorer la rédaction", onSelect: () => onAssist(target, "improve"), disabled: !value.trim() },

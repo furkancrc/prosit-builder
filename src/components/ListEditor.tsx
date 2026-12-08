@@ -269,7 +269,7 @@ function Row(p: RowProps) {
       <div className="mt-0.5 flex shrink-0 items-center opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
         {p.onAssist && (
           <AssistMenu
-            title="Assistant : corriger ou rédiger cet élément"
+            title="Corriger ou rédiger cet élément"
             items={[
               { label: "Corriger les fautes", onSelect: () => p.onAssist!("fix"), disabled: !p.item.text.trim() },
               { label: "Améliorer la rédaction", onSelect: () => p.onAssist!("improve"), disabled: !p.item.text.trim() },
@@ -290,9 +290,7 @@ function Row(p: RowProps) {
       </div>
       {(p.withStatus || p.detailLabel || p.rich || p.plan) && (
         <div className="ml-[3.25rem] mt-1 space-y-1 border-l-2 border-line pl-2">
-          {p.item.genHash && (
-            <p className="text-[0.7rem] text-muted">{isManual(p.item) ? "Modifié à la main : « Générer le retour » ne l’écrase pas" : "Généré par l’IA"}</p>
-          )}
+          {p.item.genHash && isManual(p.item) && <p className="text-[0.7rem] text-muted">Modifié : « Compléter le retour » ne l’écrase pas</p>}
           {p.withStatus && <StatusPicker masc={p.statusMasc} value={p.item.status} onChange={(status) => p.onPatch({ status })} />}
           {p.plan && <PlanFields item={p.item} onPatch={p.onPatch} />}
           {p.detailLabel && !p.plan && (

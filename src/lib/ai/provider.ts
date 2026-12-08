@@ -29,30 +29,21 @@ export function chatUrl(base: string): string {
   return clean.endsWith("/chat/completions") ? clean : `${clean}/chat/completions`;
 }
 
-export const PROVIDER_LABEL: Record<Provider, string> = { perplexity: "Perplexity", compatible: "IA" };
-
-export const DISABLED_HINT = "configure une IA dans .env (PERPLEXITY_API_KEY, ou AI_BASE_URL et AI_MODEL) puis redémarre le serveur.";
+export const DISABLED_HINT = "service non configuré : complète .env (voir .env.example) puis redémarre le serveur.";
 
 export class AiError extends Error {
+  /** Le message est affiché à l'écran : il ne nomme pas le service. Le détail reste dans le journal du serveur. */
   constructor(
     public status: number,
-    detail: string,
-    provider: Provider = assistantConfig().provider,
+    public detail: string,
   ) {
-    super(AiError.describe(status, detail, provider));
+    super(AiError.describe(status));
   }
-  static describe(status: number, detail: string, provider: Provider): string {
-    const name = provider === "perplexity" ? "Perplexity" : "du service d’IA";
-    const keyVar = provider === "perplexity" ? "PERPLEXITY_API_KEY" : "AI_API_KEY";
-    if (status === 401 || status === 403) return `Clé API ${name} refusée : vérifie ${keyVar}.`;
-    if (status === 429) return `Limite de requêtes ${name} atteinte, réessaie dans un instant.`;
-    if (status === 402) return `Crédit ${name} insuffisant.`;
-    let msg = detail;
-    try {
-      const j = JSON.parse(detail);
-      msg = j?.error?.message ?? j?.message ?? detail;
-    } catch {}
-    return `Erreur ${name} (${status})${msg ? ` : ${String(msg).slice(0, 300)}` : ""}`;
+  static describe(status: number): string {
+    if (status === 401 || status === 403) return "Accès au service refusé : vérifie la clé dans .env.";
+    if (status === 429) return "Trop de demandes, réessaie dans un instant.";
+    if (status === 402) return "Crédit du service insuffisant.";
+    return `Service indisponible (${status}), réessaie dans un instant.`;
   }
 }
 

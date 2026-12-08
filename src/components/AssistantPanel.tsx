@@ -1,6 +1,6 @@
 "use client";
 
-import { DISABLED_HINT, PROVIDER_LABEL, type AssistantConfig } from "@/lib/ai/provider";
+import { DISABLED_HINT } from "@/lib/ai/provider";
 import { Fragment, useEffect, useImperativeHandle, useRef, useState, type RefObject } from "react";
 import { api, saveHelpLinks } from "@/lib/client-api";
 import { mergeLinks, parseBulkSources, type HelpLink } from "@/lib/sources";
@@ -10,7 +10,7 @@ import { blockDisplay, parseBlockAnswer } from "@/lib/ai/block";
 import { patchToMarkdown, type StructuredPatch } from "@/lib/ai/structured";
 import type { DocType } from "@/lib/schema";
 import { Inline } from "./RichView";
-import { IconCopy, IconLink, IconPlus, IconSend, IconSparkle, IconStop, IconTrash } from "./icons";
+import { IconCopy, IconLink, IconPlus, IconSend, IconEdit, IconStop, IconTrash } from "./icons";
 
 export interface FocusField {
   key: string;
@@ -77,7 +77,6 @@ interface Props {
  */
 export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksChange, focus, beforeAsk, onInsert, onApply, apiRef }: Props) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [aiName, setAiName] = useState("");
   const [linkInput, setLinkInput] = useState("");
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkStatus, setLinkStatus] = useState<Record<string, LinkStatus>>({});
@@ -91,11 +90,8 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
 
   useEffect(() => {
     if (!open || enabled !== null) return;
-    api<AssistantConfig>("/api/assistant")
-      .then((r) => {
-        setEnabled(r.enabled);
-        setAiName(r.provider === "perplexity" ? PROVIDER_LABEL.perplexity : r.model);
-      })
+    api<{ enabled: boolean }>("/api/redaction")
+      .then((r) => setEnabled(r.enabled))
       .catch(() => setEnabled(false));
   }, [open, enabled]);
 
@@ -143,7 +139,7 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
 
     try {
       await beforeAsk();
-      const res = await fetch("/api/assistant", {
+      const res = await fetch("/api/redaction", {
         method: "POST",
         signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
@@ -196,7 +192,7 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
     const patchLast = (fn: (m: Msg) => Msg) => setMessages((ms) => [...ms.slice(0, -1), fn(ms[ms.length - 1])]);
     try {
       await beforeAsk();
-      const res = await fetch("/api/assistant/generate", {
+      const res = await fetch("/api/redaction/element", {
         method: "POST",
         signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
@@ -255,20 +251,19 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
   return (
     <aside
       className={`fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-line bg-surface shadow-2xl sm:w-[30rem] ${open ? "" : "hidden"}`}
-      aria-label="Assistant IA"
+      aria-label="Rédaction"
     >
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <IconSparkle />
+        <IconEdit />
         <h2 className="title-cesi text-base">
-          <span className="underline-accent">Assistant</span>
+          <span className="underline-accent">Rédaction</span>
         </h2>
-        <span className="truncate text-xs text-muted">{aiName}</span>
         {messages.length > 0 && (
-          <button className="btn btn-ghost ml-auto text-xs" onClick={() => setMessages([])} disabled={busy} title="Effacer la discussion">
+          <button className="btn btn-ghost ml-auto text-xs" onClick={() => setMessages([])} disabled={busy} title="Effacer l’historique">
             <IconTrash width={14} height={14} /> Effacer
           </button>
         )}
-        <button className={`text-xl text-muted hover:text-ink ${messages.length ? "" : "ml-auto"}`} onClick={onClose} aria-label="Fermer l’assistant" title="Fermer (Échap)">
+        <button className={`text-xl text-muted hover:text-ink ${messages.length ? "" : "ml-auto"}`} onClick={onClose} aria-label="Fermer la rédaction" title="Fermer (Échap)">
           ×
         </button>
       </header>
@@ -322,12 +317,12 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
       <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
         {enabled === false && (
           <p className="rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-xs">
-            Assistant désactivé : {DISABLED_HINT}
+            Aide désactivée : {DISABLED_HINT}
           </p>
         )}
         {messages.length === 0 && enabled !== false && (
           <p className="text-xs text-muted">
-            L’assistant ne fait rien tant que tu ne lui demandes rien. Il voit tout le prosit {tab === "retour" ? "(et l’aller)" : ""} et tes liens d’aide.
+            Rien ne part tant que tu ne demandes rien. Les demandes tiennent compte de tout le prosit {tab === "retour" ? "(et de l’aller)" : ""} et de tes liens d’aide.
             {focus ? ` Rubrique en cours : « ${focus.title} ».` : " Clique sur une rubrique pour cibler ta demande."}
           </p>
         )}
@@ -378,7 +373,7 @@ export function AssistantPanel({ open, onClose, prositId, tab, links, onLinksCha
             </button>
           )}
         </div>
-        <p className="mt-1 text-[11px] text-muted">Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Vérifie toujours ce que propose l’IA.</p>
+        <p className="mt-1 text-[11px] text-muted">Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Relis toujours avant d’appliquer.</p>
       </footer>
     </aside>
   );
@@ -409,7 +404,7 @@ function AssistantMessage({
 
   return (
     <div className="space-y-2">
-      {msg.content ? <Markdown text={shown} sources={msg.sources} /> : streaming && <p className="animate-pulse text-xs text-muted">Lecture du prosit et des liens, recherche…</p>}
+      {msg.content ? <Markdown text={shown} sources={msg.sources} /> : streaming && <p className="animate-pulse text-xs text-muted">Préparation…</p>}
       {msg.warning && <p className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs">{msg.warning}</p>}
       {block && !streaming && !changes && !msg.error && msg.content && (
         <p className="rounded-sm border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs">Réponse incomplète ou mal formée : rien à appliquer. Relance la demande, au besoin avec une consigne plus ciblée.</p>

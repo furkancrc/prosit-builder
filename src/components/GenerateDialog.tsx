@@ -7,7 +7,7 @@ import { mergeLinks, parseBulkSources, sourceKind, type HelpLink, type ParsedSou
 import { parsePrositPage } from "@/lib/prosit-page";
 import type { Content, GenerationInfo, ListItem } from "@/lib/schema";
 import { GEN_SECTIONS, SECTION_LABELS, type GenSection } from "@/lib/ai/gen/sections";
-import { IconSparkle, IconStop, IconTrash } from "./icons";
+import { IconEdit, IconStop, IconTrash } from "./icons";
 
 export interface GenRequest {
   /** Ne régénérer qu'un élément du plan (bouton sur l'élément). */
@@ -42,13 +42,13 @@ interface Step {
 }
 
 const INTERRUPTED =
-  "La connexion s’est interrompue avant la fin (délai d’un proxy, réseau coupé, serveur redémarré). Ce qui était déjà généré est conservé (Ctrl+Z pour l’annuler) ; relance « Générer le retour » pour compléter le reste.";
+  "La connexion s’est interrompue avant la fin (délai d’un proxy, réseau coupé, serveur redémarré). Ce qui était déjà écrit est conservé (Ctrl+Z pour l’annuler) ; relance « Compléter le retour » pour compléter le reste.";
 
 const KIND_LABEL: Record<SourceKind, string> = { web: "page", youtube: "vidéo", pdf: "PDF", payant: "payant", prive: "privé" };
 
 export function GenerateDialog(p: Props) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [info, setInfo] = useState<{ enabled: boolean; model: string } | null>(null);
+  const [info, setInfo] = useState<{ enabled: boolean } | null>(null);
   const [enonce, setEnonce] = useState("");
   const [paste, setPaste] = useState("");
   /** Page du prosit collée en entier (Ctrl+A) : découpée en énoncé, AAV et sources. */
@@ -81,9 +81,9 @@ export function GenerateDialog(p: Props) {
       setAavText(p.aav.map((i) => i.text).join("\n"));
       setSections(new Set(p.request?.sections ?? GEN_SECTIONS));
       d.showModal();
-      api<{ enabled: boolean; model: string; enonce: string }>(`/api/prosits/${p.prositId}/generer`)
+      api<{ enabled: boolean; enonce: string }>(`/api/prosits/${p.prositId}/generer`)
         .then((r) => {
-          setInfo({ enabled: r.enabled, model: r.model });
+          setInfo({ enabled: r.enabled });
           setEnonce(r.enonce);
           if (p.request?.only && r.enabled) void run(r.enonce, true);
         })
@@ -200,7 +200,7 @@ export function GenerateDialog(p: Props) {
       if (!finished) setError(INTERRUPTED);
     } catch (e) {
       const name = (e as Error).name;
-      if (name === "AbortError") setError("Génération arrêtée : ce qui était déjà généré est conservé (Ctrl+Z pour l’annuler).");
+      if (name === "AbortError") setError("Arrêté : ce qui était déjà écrit est conservé (Ctrl+Z pour l’annuler).");
       // flux coupé en route (proxy, réseau, serveur redémarré) : « network error », « terminated », « Failed to fetch »
       else if (name === "TypeError") setError(INTERRUPTED);
       else setError((e as Error).message);
@@ -237,17 +237,16 @@ export function GenerateDialog(p: Props) {
     >
       <div className="p-5">
         <h2 className="title-cesi mb-1 text-lg">
-          <span className="underline-accent">{single ? `Régénérer « ${single.label} »` : "Générer le retour"}</span>
+          <span className="underline-accent">{single ? `Refaire « ${single.label} »` : "Compléter le retour"}</span>
         </h2>
         <p className="mb-4 text-xs text-muted">
-          L’IA rédige le contenu section par section à partir de l’énoncé, du prosit aller et des sources ; la mise en page est faite sans IA. Les textes du groupe ne
-          sont corrigés que pour l’orthographe, les AAV ne sont jamais envoyés. Tout reste annulable avec Ctrl+Z.
-          {info?.model && <> Modèle : <code>{info.model}</code>.</>}
+          Complète le retour section par section à partir de l’énoncé, du prosit aller et des sources. Les textes du groupe ne sont corrigés que pour
+          l’orthographe, les AAV ne changent pas. Tout reste annulable avec Ctrl+Z.
         </p>
 
         {info && !info.enabled && (
           <p className="mb-4 rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
-            Génération désactivée : {DISABLED_HINT}
+            Aide désactivée : {DISABLED_HINT}
           </p>
         )}
 
@@ -264,7 +263,7 @@ export function GenerateDialog(p: Props) {
               />
               {pageSummary && <span className="mt-1 block text-xs">Détecté : {pageSummary}.</span>}
               <span className="mt-1 block text-xs text-muted">
-                L’IA part de ton prosit aller (mots clés, hypothèses, plan d’action) et le complète avec l’énoncé et ces sources.
+                Part de ton prosit aller (mots clés, hypothèses, plan d’action) et le complète avec l’énoncé et ces sources.
               </span>
             </label>
             {warnings.length > 0 && (
@@ -289,7 +288,7 @@ export function GenerateDialog(p: Props) {
                 onChange={(e) => setEnonce(e.target.value)}
                 placeholder="Colle ici le texte de l’énoncé (situation, entreprise, services, demandes)…"
               />
-              <span className="mt-1 block text-xs text-muted">Enregistré avec le prosit. Sans énoncé, la génération s’appuie sur le contexte de l’aller.</span>
+              <span className="mt-1 block text-xs text-muted">Enregistré avec le prosit. Sans énoncé, seul le contexte de l’aller est utilisé.</span>
             </label>
 
             <div>
@@ -333,11 +332,11 @@ export function GenerateDialog(p: Props) {
             <label className="block">
               <span className="mb-1 block text-sm font-semibold">AAV (acquis d’apprentissage visés)</span>
               <textarea className="field min-h-20 resize-y text-sm" value={aavText} onChange={(e) => setAavText(e.target.value)} placeholder="Un acquis par ligne, recopié tel quel." />
-              <span className="mt-1 block text-xs text-muted">Recopiés tels quels dans la rubrique AAV, jamais envoyés à l’IA ni modifiés.</span>
+              <span className="mt-1 block text-xs text-muted">Recopiés tels quels dans la rubrique AAV, sans modification.</span>
             </label>
 
             <fieldset>
-              <legend className="mb-1 text-sm font-semibold">Sections à générer</legend>
+              <legend className="mb-1 text-sm font-semibold">Sections à compléter</legend>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {GEN_SECTIONS.map((s) => (
                   <label key={s} className="flex items-center gap-1.5">
@@ -350,7 +349,7 @@ export function GenerateDialog(p: Props) {
                 <input type="checkbox" className="mt-1" checked={force} onChange={(e) => setForce(e.target.checked)} />
                 <span>
                   Forcer : écraser aussi les éléments modifiés à la main
-                  <span className="block text-xs text-muted">Sans cette case, un élément que tu as retouché après la génération n’est jamais remplacé.</span>
+                  <span className="block text-xs text-muted">Sans cette case, un élément que tu as retouché n’est jamais remplacé.</span>
                 </span>
               </label>
             </fieldset>
@@ -362,7 +361,7 @@ export function GenerateDialog(p: Props) {
         {steps && (
           <div>
             <p className="mb-2 text-sm">
-              {running ? "Génération en cours…" : "Génération terminée."} {doneCount} / {steps.length}
+              {running ? "En cours…" : "Terminé."} {doneCount} / {steps.length}
             </p>
             <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
               <div className="h-full bg-accent transition-all" style={{ width: `${steps.length ? (doneCount / steps.length) * 100 : 0}%` }} />
@@ -405,7 +404,7 @@ export function GenerateDialog(p: Props) {
           )}
           {!steps && !single && (
             <button type="button" className="btn btn-primary" onClick={() => run()} disabled={running || !info?.enabled || sections.size === 0}>
-              <IconSparkle /> Générer le retour
+              <IconEdit /> Compléter le retour
             </button>
           )}
         </div>

@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 export function GET() {
-  return NextResponse.json(assistantConfig());
+  // seul l'état activé / désactivé part au navigateur
+  return NextResponse.json({ enabled: assistantConfig().enabled });
 }
 
 const BodySchema = z.object({
@@ -36,7 +37,7 @@ const BodySchema = z.object({
 export function POST(req: Request) {
   return handle(async () => {
     const cfg = assistantConfig();
-    if (!cfg.enabled) return jsonError(503, `Assistant désactivé : ${DISABLED_HINT}`);
+    if (!cfg.enabled) return jsonError(503, `Aide désactivée : ${DISABLED_HINT}`);
     const body = BodySchema.parse(await req.json());
     const prosit = getProsit(body.prositId);
     if (!prosit) return jsonError(404, "Prosit introuvable");
@@ -59,8 +60,8 @@ export function POST(req: Request) {
           send({ t: "done" });
         } catch (e) {
           if (!req.signal.aborted) {
-            if (!(e instanceof AiError)) console.error(e);
-            send({ t: "error", error: e instanceof AiError ? e.message : "Erreur pendant l'appel à l'IA." });
+            console.error(e);
+            send({ t: "error", error: e instanceof AiError ? e.message : "Erreur pendant la demande." });
           }
         } finally {
           try {

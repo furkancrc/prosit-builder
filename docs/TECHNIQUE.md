@@ -35,7 +35,7 @@ Ce qu'il fait :
 - **Restes d'import** : les paragraphes qui ne sont qu'un titre de rubrique (« Analyser le besoin. ») sont retirés.
 - « terme : définition » n'est séparé que si le terme fait **6 mots au plus**. Une phrase longue qui contient « : » reste entière.
 
-**Génération structurée** : le bouton « Rédiger » d'un élément (définition, justification d'hypothèse, élément du plan) appelle `/api/assistant/generate`.
+**Génération structurée** : le bouton « Rédiger » d'un élément (définition, justification d'hypothèse, élément du plan) appelle `/api/redaction/element`.
 
 - La route interroge Perplexity (`chat/completions`) avec `response_format: json_schema`, et la réponse est validée par zod (`src/lib/ai/structured.ts`).
 - Si la réponse n'est pas un JSON conforme, le parseur déterministe prend le relais et un avertissement s'affiche. Aucun second appel à l'IA n'est fait.

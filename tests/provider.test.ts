@@ -69,7 +69,7 @@ describe("service compatible OpenAI (faux serveur local)", () => {
   it("explique une clé refusée sans parler de Perplexity", async () => {
     use();
     reply = () => [401, "{}"];
-    await expect(ask()).rejects.toThrow("vérifie AI_API_KEY");
+    await expect(ask()).rejects.toThrow("vérifie la clé dans .env");
   });
 
   it("diffuse la réponse de l'assistant au fil de l'eau", async () => {

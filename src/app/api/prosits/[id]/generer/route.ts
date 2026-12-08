@@ -18,6 +18,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 600;
 type Ctx = { params: Promise<{ id: string }> };
 
+/** Ce qui part au navigateur : sans le nom du modèle. */
+const publicInfo = ({ model: _model, ...info }: GenerationInfo) => info;
+
 const META_KEYS: (keyof Meta)[] = ["nom", "theme", "numero", "bloc", "date", "auteur", "groupe", "lien"];
 
 /** État de la génération : assistant activé, énoncé enregistré, points à vérifier de la dernière génération. */
@@ -26,7 +29,7 @@ export function GET(_req: Request, { params }: Ctx) {
     const { id } = await params;
     if (!getProsit(id)) return jsonError(404, "Prosit introuvable");
     const cfg = assistantConfig();
-    return NextResponse.json({ enabled: cfg.enabled, model: cfg.model, enonce: getEnonce(id), generation: getGeneration(id) });
+    return NextResponse.json({ enabled: cfg.enabled, enonce: getEnonce(id), generation: publicInfo(getGeneration(id)) });
   });
 }
 
@@ -38,7 +41,7 @@ export function PUT(req: Request, { params }: Ctx) {
     const { aVerifier } = z.object({ aVerifier: z.array(z.string().max(1000)).max(300) }).parse(await req.json());
     const info = { ...getGeneration(id), aVerifier };
     setGeneration(id, info);
-    return NextResponse.json({ generation: info });
+    return NextResponse.json({ generation: publicInfo(info) });
   });
 }
 
@@ -59,7 +62,7 @@ export function POST(req: Request, { params }: Ctx) {
   return handle(async () => {
     const { id } = await params;
     const cfg = assistantConfig();
-    if (!cfg.enabled) return jsonError(503, `Génération désactivée : ${DISABLED_HINT}`);
+    if (!cfg.enabled) return jsonError(503, `Aide désactivée : ${DISABLED_HINT}`);
     const body = BodySchema.parse(await req.json());
     const prosit = getProsit(id);
     if (!prosit) return jsonError(404, "Prosit introuvable");
@@ -129,10 +132,10 @@ export function POST(req: Request, { params }: Ctx) {
                 citations: [...prev.citations, ...info.citations.filter((c) => !prev.citations.some((p) => p.url === c.url && p.section === c.section))],
               };
           setGeneration(id, merged);
-          send({ t: "done", generation: merged });
+          send({ t: "done", generation: publicInfo(merged) });
         } catch (e) {
           if (!req.signal.aborted) {
-            if (!(e instanceof AiError)) console.error(e);
+            console.error(e);
             send({ t: "error", error: e instanceof AiError ? e.message : "Erreur pendant la génération." });
           }
         } finally {

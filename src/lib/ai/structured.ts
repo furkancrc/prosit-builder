@@ -164,7 +164,7 @@ export interface StructuredResult {
   warning?: string;
 }
 
-const FALLBACK_WARNING = "Réponse de l'IA non structurée : mise en forme automatique appliquée, vérifie le résultat.";
+const FALLBACK_WARNING = "Réponse non structurée : mise en forme automatique appliquée, vérifie le résultat.";
 
 /** Réponse brute de Perplexity → modification de l'élément, validée et nettoyée. */
 export function parseStructured(kind: GenKind, raw: string): StructuredResult {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconSparkle } from "./icons";
+import { IconEdit } from "./icons";
 
-/** Bouton ✦ IA d'une rubrique : une consigne libre, l'IA ne modifie que cette rubrique. */
+/** Bouton d'une rubrique : une consigne libre, seule cette rubrique est modifiée. */
 export function BlockAssist({ label, onSubmit }: { label: string; onSubmit: (instruction: string) => void }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -33,12 +33,12 @@ export function BlockAssist({ label, onSubmit }: { label: string; onSubmit: (ins
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        title={`Assistant : modifier toute la rubrique « ${label} » avec une consigne`}
-        aria-label={`Assistant : modifier la rubrique « ${label} »`}
+        title={`Modifier toute la rubrique « ${label} » avec une consigne`}
+        aria-label={`Modifier la rubrique « ${label} »`}
         aria-expanded={open}
         className={`btn px-2 py-1 text-xs ${open ? "text-ink" : "text-muted hover:text-ink"}`}
       >
-        <IconSparkle width={14} height={14} /> IA
+        <IconEdit width={14} height={14} /> Modifier
       </button>
       {open && (
         <div className="absolute right-0 top-full z-30 mt-1 w-80 max-w-[85vw] rounded-sm border border-line bg-surface p-2 shadow-lg">
