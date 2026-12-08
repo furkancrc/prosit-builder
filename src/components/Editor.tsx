@@ -30,6 +30,7 @@ import { MetaForm } from "./MetaForm";
 import { Preview } from "./Preview";
 import { FullscreenPreview } from "./FullscreenPreview";
 import { ScribeView } from "./ScribeView";
+import { AUTHOR } from "./AppFooter";
 import { isScribe } from "@/lib/scribe";
 import { useHistory } from "./useHistory";
 import { SaveIndicator, useSaver } from "./useSaver";
@@ -129,7 +130,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   const filename = buildFilename(settings.filenameTemplate, meta, tab);
 
   // ---------- prise de notes (quand je suis le scribe) ----------
-  const iAmScribe = isScribe(String(docs.retour.content.roleScribe || docs.aller.content.roleScribe || ""), meta.auteur || settings.auteur);
+  const iAmScribe = isScribe(String(docs.retour.content.roleScribe || docs.aller.content.roleScribe || ""), meta.auteur || settings.auteur || AUTHOR.name);
   const [scribeOpen, setScribeOpen] = useState(search.get("scribe") === "1");
   const retourMerged = useMemo(
     () => (scribeOpen ? mergeAllerIntoRetour(docs.aller.content, docs.retour.content).content : null),
@@ -931,7 +932,7 @@ ${add}` : add;
         <ScribeView
           title={prositTitle(meta).title}
           content={retourMerged}
-          onChange={(key, items, group) => setDoc("retour", { content: { ...history.get().docs.retour.content, [key]: items } }, group)}
+          onChange={(patch, group) => setDoc("retour", { content: { ...history.get().docs.retour.content, ...patch } }, group)}
           onClose={() => toggleScribe(false)}
           status={<SaveIndicator status={status} error={error} onRetry={retry} />}
         />

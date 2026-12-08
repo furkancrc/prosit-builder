@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { newItemId } from "@/lib/list-ops";
 import { STATUS_META, type Content, type ListItem, type PisteStatus } from "@/lib/schema";
-import { patchItem, SCRIBE_GROUPS, type ScribeGroup } from "@/lib/scribe";
+import { applyNotes, patchItem, SCRIBE_GROUPS, type ScribeGroup } from "@/lib/scribe";
 import { IconBack, IconPlus } from "./icons";
+import { RichBlocks } from "./RichBlocks";
 
 interface Props {
   title: string;
   /** Prosit retour fusionné avec l'aller : toutes les notions à remplir. */
   content: Content;
-  onChange: (key: string, items: ListItem[], group: string) => void;
+  /** Champs modifiés ; `group` réunit les frappes d'une même case en une seule annulation. */
+  onChange: (patch: Content, group: string) => void;
   onClose: () => void;
   /** Témoin d'enregistrement. */
   status: React.ReactNode;
@@ -37,6 +39,7 @@ export function ScribeView({ title, content, onChange, onClose, status }: Props)
         </div>
       </header>
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-5">
+        <PasteBox content={content} onChange={onChange} />
         {SCRIBE_GROUPS.map((g) => (
           <Group key={g.key} group={g} items={Array.isArray(content[g.key]) ? (content[g.key] as ListItem[]) : []} onChange={onChange} />
         ))}
@@ -45,13 +48,50 @@ export function ScribeView({ title, content, onChange, onClose, status }: Props)
   );
 }
 
+/** Texte copié d'une discussion (Teams…) : réparti notion par notion. */
+function PasteBox({ content, onChange }: Pick<Props, "content" | "onChange">) {
+  const [text, setText] = useState("");
+  const [result, setResult] = useState("");
+  const spread = () => {
+    const { patch, filled, added } = applyNotes(content, text, newItemId);
+    if (!filled.length && !added.length) {
+      setResult("Aucune notion reconnue : mets chaque terme seul sur sa ligne, ou colle directement dans sa case.");
+      return;
+    }
+    onChange(patch, `scribe:paste:${newItemId()}`);
+    setText("");
+    setResult(
+      [filled.length && `Complété : ${filled.join(", ")}.`, added.length && `Ajouté dans « Autres notions » : ${added.join(", ")}.`, "Ctrl+Z pour annuler."].filter(Boolean).join(" "),
+    );
+  };
+  return (
+    <section>
+      <textarea
+        className="field max-h-60 min-h-20 resize-y text-sm"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Colle ici un message du groupe : chaque terme seul sur sa ligne, puis sa définition."
+        aria-label="Texte à répartir"
+      />
+      <div className="mt-1.5 flex items-start gap-3">
+        <button type="button" className="btn btn-primary shrink-0 text-xs" onClick={spread} disabled={!text.trim()}>
+          Répartir
+        </button>
+        <p className="min-w-0 flex-1 text-xs text-muted" role="status">
+          {result}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function Group({ group: g, items, onChange }: { group: ScribeGroup; items: ListItem[]; onChange: Props["onChange"] }) {
   const [name, setName] = useState("");
-  const set = (id: string, patch: Partial<ListItem>) => onChange(g.key, patchItem(items, id, patch), `scribe:${g.key}:${id}`);
+  const set = (id: string, patch: Partial<ListItem>) => onChange({ [g.key]: patchItem(items, id, patch) }, `scribe:${g.key}:${id}`);
   const add = () => {
     if (!name.trim()) return;
     const id = newItemId();
-    onChange(g.key, [...items, { id, text: name.trim(), level: 0 }], `scribe:add:${id}`);
+    onChange({ [g.key]: [...items, { id, text: name.trim(), level: 0 }] }, `scribe:add:${id}`);
     setName("");
   };
 
@@ -74,6 +114,11 @@ function Group({ group: g, items, onChange }: { group: ScribeGroup; items: ListI
                   onChange={(e) => set(it.id, { [g.prop]: e.target.value })}
                 />
               </label>
+              {!!it.blocks?.length && (
+                <div className="mt-1.5">
+                  <RichBlocks blocks={it.blocks} onChange={(blocks) => set(it.id, { blocks })} />
+                </div>
+              )}
               {g.status && (
                 <div className="mt-1.5 flex flex-wrap gap-1" role="group" aria-label="Statut de la piste">
                   {(Object.keys(STATUS_META) as PisteStatus[]).map((st) => {
