@@ -16,27 +16,15 @@ export function isScribe(scribe: string, auteur: string): boolean {
   return named.length > 0 && named.every((w) => mine.has(w));
 }
 
-export interface ScribeGroup {
-  /** Champ du prosit retour. */
-  key: string;
-  title: string;
-  /** Propriété de l'élément où va la prise de notes. */
-  prop: "detail" | "description";
-  placeholder: string;
-  newLabel: string;
-  status?: boolean;
-}
-
-export const SCRIBE_GROUPS: ScribeGroup[] = [
-  { key: "motsCles", title: "Mots clés", prop: "detail", placeholder: "Définition donnée par le groupe…", newLabel: "Autre mot clé" },
-  { key: "motsInconnus", title: "Mots inconnus", prop: "detail", placeholder: "Définition donnée par le groupe…", newLabel: "Autre mot inconnu" },
-  { key: "contraintes", title: "Contraintes", prop: "detail", placeholder: "Explication…", newLabel: "Autre contrainte" },
-  { key: "pistes", title: "Pistes de solution", prop: "detail", placeholder: "Pourquoi, d’après le groupe…", newLabel: "Autre piste", status: true },
-  { key: "etude", title: "Études", prop: "description", placeholder: "Ce qui a été dit…", newLabel: "Autre notion à étudier" },
-  { key: "notions", title: "Autres notions", prop: "detail", placeholder: "Explication…", newLabel: "Nouvelle notion" },
+/** Champs du retour que le texte collé peut remplir, et la propriété où va la définition. */
+const SCRIBE_GROUPS: { key: string; prop: "detail" | "description" }[] = [
+  { key: "motsCles", prop: "detail" },
+  { key: "motsInconnus", prop: "detail" },
+  { key: "contraintes", prop: "detail" },
+  { key: "pistes", prop: "detail" },
+  { key: "etude", prop: "description" },
+  { key: "notions", prop: "detail" },
 ];
-
-export const patchItem = (items: ListItem[], id: string, patch: Partial<ListItem>) => items.map((i) => (i.id === id ? { ...i, ...patch } : i));
 
 export interface PastedNote {
   title: string;
@@ -104,7 +92,7 @@ export function parseNotes(text: string, known: string[]): PastedNote[] {
 
 /**
  * Range les notes collées dans le prosit retour : chaque note va sur la notion du même nom (à la suite de
- * ce qui est déjà écrit), sinon dans « Autres notions ». Ne renvoie que les champs modifiés.
+ * ce qui est déjà écrit), sinon dans les notions de la synthèse. Ne renvoie que les champs modifiés.
  */
 export function applyNotes(content: Content, text: string, newId: () => string): { patch: Content; filled: string[]; added: string[] } {
   const lists = new Map(SCRIBE_GROUPS.map((g) => [g.key, Array.isArray(content[g.key]) ? (content[g.key] as ListItem[]) : []]));

@@ -29,7 +29,7 @@ import { ListEditor } from "./ListEditor";
 import { MetaForm } from "./MetaForm";
 import { Preview } from "./Preview";
 import { FullscreenPreview } from "./FullscreenPreview";
-import { ScribeView } from "./ScribeView";
+import { ScribePaste } from "./ScribePaste";
 import { AUTHOR } from "./AppFooter";
 import { isScribe } from "@/lib/scribe";
 import { useHistory } from "./useHistory";
@@ -56,14 +56,17 @@ import {
 const META_KEYS: (keyof Meta)[] = ["nom", "theme", "numero", "bloc", "date", "auteur", "groupe", "lien"];
 
 type DocState = { id: string; content: Content; overrides: MetaPatch };
+/** « notes » : prosit retour en prise de notes (scribe), parti de l'aller seul. */
+type EditorTab = DocType | "notes";
 interface EditorState {
   base: Meta;
-  docs: Record<DocType, DocState>;
+  docs: Record<EditorTab, DocState>;
 }
 
 interface Props {
   prosit: PrositRow;
   documents: DocumentRow[];
+  scribe: DocumentRow;
   settings: Settings;
 }
 
@@ -73,7 +76,7 @@ function filled(v: Content[string] | undefined): boolean {
   return Array.isArray(v) && v.some((i) => i.text.trim() !== "");
 }
 
-export function Editor({ prosit: initialProsit, documents, settings: initialSettings }: Props) {
+export function Editor({ prosit: initialProsit, documents, scribe, settings: initialSettings }: Props) {
   // réglages vivants : le changement de mise en page s'applique tout de suite à l'aperçu
   const [settings, setSettings] = useState(initialSettings);
   const changeStyle = async (docStyle: DocStyle) => {
@@ -88,7 +91,13 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   const router = useRouter();
   const search = useSearchParams();
   const prositId = initialProsit.id;
-  const [tab, setTab] = useState<DocType>(search.get("tab") === "retour" ? "retour" : "aller");
+  const [tab, setTab] = useState<EditorTab>(() => {
+    const t = search.get("tab");
+    return t === "retour" || t === "notes" ? t : "aller";
+  });
+  const notes = tab === "notes";
+  /** Forme du document affiché : la prise de notes est un retour. */
+  const kind: DocType = tab === "aller" ? "aller" : "retour";
   const [mobileView, setMobileView] = useState<"form" | "preview">("form");
   const [metaOpen, setMetaOpen] = useState(true);
   const [download, setDownload] = useState<"docx" | "pdf" | null>(null);
@@ -109,8 +118,9 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   const navLock = useRef(0);
 
   const history = useHistory<EditorState>(() => {
-    const docs = {} as Record<DocType, DocState>;
+    const docs = {} as Record<EditorTab, DocState>;
     for (const d of documents) docs[d.type] = { id: d.id, content: coerceContent(getTemplate(d.type), d.content), overrides: d.metaOverrides };
+    docs.notes = { id: scribe.id, content: coerceContent(getTemplate("retour"), scribe.content), overrides: {} };
     return { base: Object.fromEntries(META_KEYS.map((k) => [k, initialProsit[k] ?? ""])) as Meta, docs };
   });
   const { base, docs } = history.state;
@@ -119,28 +129,20 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   const doc = docs[tab];
   // Retour : ce qui est affiché / exporté = retour fusionné avec l'aller (sans toucher aux données saisies)
   const merged = useMemo(
-    () => (tab === "retour" ? mergeAllerIntoRetour(docs.aller.content, doc.content) : { content: doc.content, added: 0 }),
-    [tab, docs.aller.content, doc.content],
+    () => (kind === "retour" ? mergeAllerIntoRetour(docs.aller.content, doc.content) : { content: doc.content, added: 0 }),
+    [kind, docs.aller.content, doc.content],
   );
   // aperçu = exactement ce qui sera exporté : contenu fusionné puis mis en forme (fonction pure)
-  const renderContent = useMemo(() => formatProsit(merged.content, tab), [merged.content, tab]);
-  const template = getTemplate(tab);
+  const renderContent = useMemo(() => formatProsit(merged.content, kind), [merged.content, kind]);
+  const template = getTemplate(kind);
   const sectionNums = sectionNumbers(template);
-  const meta = useMemo(() => effectiveMeta(base, tab, tab === "retour" ? doc.overrides : null), [base, tab, doc.overrides]);
-  const filename = buildFilename(settings.filenameTemplate, meta, tab);
+  // la prise de notes partage l'en-tête du retour
+  const overrides = docs.retour.overrides;
+  const meta = useMemo(() => effectiveMeta(base, kind, kind === "retour" ? overrides : null), [base, kind, overrides]);
+  const filename = buildFilename(settings.filenameTemplate, meta, kind) + (notes ? "_notes" : "");
 
-  // ---------- prise de notes (quand je suis le scribe) ----------
+  // l'onglet « Prise de notes » n'apparaît que si je suis le scribe
   const iAmScribe = isScribe(String(docs.retour.content.roleScribe || docs.aller.content.roleScribe || ""), meta.auteur || settings.auteur || AUTHOR.name);
-  const [scribeOpen, setScribeOpen] = useState(search.get("scribe") === "1");
-  const retourMerged = useMemo(
-    () => (scribeOpen ? mergeAllerIntoRetour(docs.aller.content, docs.retour.content).content : null),
-    [scribeOpen, docs.aller.content, docs.retour.content],
-  );
-  const toggleScribe = (open: boolean) => {
-    setScribeOpen(open);
-    if (open) setAssistantOpen(false);
-    router.replace(open ? `?tab=${tab}&scribe=1` : `?tab=${tab}`, { scroll: false });
-  };
 
   /** Entrées de navigation : en-tête puis chaque section du template. */
   const navItems = useMemo(
@@ -163,7 +165,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
         const body = JSON.stringify(next.base);
         schedule("prosit", () => saveApi(`/api/prosits/${prositId}`, { method: "PATCH", body }));
       }
-      for (const type of ["aller", "retour"] as const) {
+      for (const type of ["aller", "retour", "notes"] as const) {
         const a = next.docs[type];
         const b = prev.docs[type];
         if (a.content !== b.content) {
@@ -198,37 +200,39 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
     if (next) persist(next, prev);
   }, [history, persist]);
 
-  const setDoc = (type: DocType, patch: Partial<DocState>, group?: string) =>
+  const setDoc = (type: EditorTab, patch: Partial<DocState>, group?: string) =>
     update((s) => ({ ...s, docs: { ...s.docs, [type]: { ...s.docs[type], ...patch } } }), group);
 
   const setField = (key: string, value: Content[string]) => setDoc(tab, { content: { ...doc.content, [key]: value } }, `${tab}:${key}`);
 
   const setMeta = (key: keyof Meta, value: string) => {
     if (tab === "aller") update((s) => ({ ...s, base: { ...s.base, [key]: value } }), `meta:${key}`);
-    else setDoc("retour", { overrides: { ...doc.overrides, [key]: value } }, `override:${key}`);
+    else setDoc("retour", { overrides: { ...overrides, [key]: value } }, `override:${key}`);
   };
 
   const resetMeta = (key: keyof Meta) => {
-    const next = { ...doc.overrides };
+    const next = { ...overrides };
     delete next[key];
     setDoc("retour", { overrides: next });
   };
 
   const resetProsit = () => {
-    if (!confirm(`Vider toutes les rubriques du prosit ${tab} ?\nL’en-tête est conservé. Tu peux annuler avec Ctrl+Z.`)) return;
+    if (!confirm(`Vider toutes les rubriques ${notes ? "de la prise de notes" : `du prosit ${tab}`} ?\nL’en-tête est conservé. Tu peux annuler avec Ctrl+Z.`)) return;
     setDoc(tab, { content: emptyContent(template) });
-    setNotice(`Prosit ${tab} réinitialisé. Ctrl+Z pour annuler.`);
+    setNotice("Réinitialisé. Ctrl+Z pour annuler.");
   };
 
   /** Ajoute au retour ce qui manque par rapport à l'aller (sans rien écraser). */
   const syncFromAller = (auto = false) => {
     const s = history.get();
-    const { content, added } = mergeAllerIntoRetour(s.docs.aller.content, s.docs.retour.content);
+    const to: EditorTab = notes ? "notes" : "retour";
+    const { content, added } = mergeAllerIntoRetour(s.docs.aller.content, s.docs[to].content);
     if (!added) {
       if (!auto) setNotice("Le retour contient déjà tous les éléments de l’aller.");
       return;
     }
-    setDoc("retour", { content });
+    setDoc(to, { content });
+    if (auto && notes) return;
     setNotice(
       auto
         ? "Le retour a été pré-rempli avec le contenu de l’aller : ajoute les définitions et les statuts des pistes (Ctrl+Z pour annuler)."
@@ -236,17 +240,18 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
     );
   };
 
-  // Premier passage sur un retour vide : on le pré-remplit avec l'aller.
-  const autoSynced = useRef(false);
+  // Premier passage sur un retour (ou une prise de notes) vide : on le pré-remplit avec l'aller.
+  const autoSynced = useRef(new Set<EditorTab>());
   useEffect(() => {
-    if (tab !== "retour" || autoSynced.current) return;
-    autoSynced.current = true;
+    if (tab === "aller" || autoSynced.current.has(tab)) return;
+    autoSynced.current.add(tab);
     const s = history.get();
-    if (isContentEmpty(s.docs.retour.content) && !isContentEmpty(s.docs.aller.content)) syncFromAller(true);
+    if (isContentEmpty(s.docs[tab].content) && !isContentEmpty(s.docs.aller.content)) syncFromAller(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  const switchTab = (t: DocType) => {
+  const switchTab = (t: EditorTab) => {
+    if (t === "notes") setAssistantOpen(false);
     setTab(t);
     setActive(0);
     router.replace(`?tab=${t}`, { scroll: false });
@@ -279,8 +284,8 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
 
   /** Bouton « Modifier » d'une rubrique : consigne libre, la réponse ne modifie que cette rubrique (après clic sur « Appliquer »). */
   const assistBlock = (section: SectionDef, instruction: string) => {
-    const fields = blockFields(section, history.get().docs[tab].content);
-    const target: AssistTarget = { kind: "block", tab, section: section.title, nonce: newItemId(), fields };
+    const fields = blockFields(section, history.get().docs[kind].content);
+    const target: AssistTarget = { kind: "block", tab: kind, section: section.title, nonce: newItemId(), fields };
     setAssistantOpen(true);
     const { prompt, label } = buildBlockPrompt(target, instruction);
     assistantApi.current?.ask(prompt, label, target);
@@ -292,7 +297,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
   /** Bouton « Mettre en forme » : formateur déterministe sur tout le document (annulable). */
   const formatDocument = () => {
     const content = history.get().docs[tab].content;
-    const next = formatProsit(content, tab);
+    const next = formatProsit(content, kind);
     const n = countChanges(content, next);
     if (!n) {
       setNotice("Rien à mettre en forme : le document est déjà propre.");
@@ -343,7 +348,7 @@ export function Editor({ prosit: initialProsit, documents, settings: initialSett
       value = mode === "append" && typeof current === "string" && current.trim() ? `${current.trimEnd()}
 ${add}` : add;
     }
-    setDoc(tab, { content: formatField(tab, { ...history.get().docs[tab].content, [field.key]: value }, field.key) });
+    setDoc(tab, { content: formatField(kind, { ...history.get().docs[tab].content, [field.key]: value }, field.key) });
     setNotice(`Proposition ${mode === "append" ? "ajoutée à" : "mise à la place de"} « ${field.label} » (Ctrl+Z pour annuler).`);
   };
 
@@ -501,7 +506,7 @@ ${add}` : add;
     };
   }, [prositId]);
 
-  const presentationState: PresentationMessage = useMemo(() => ({ kind: "state", tab, meta, content: renderContent, active }), [tab, meta, renderContent, active]);
+  const presentationState: PresentationMessage = useMemo(() => ({ kind: "state", tab: kind, meta, content: renderContent, active }), [kind, meta, renderContent, active]);
   useEffect(() => {
     channel.current?.postMessage(presentationState);
   }, [presentationState]);
@@ -522,7 +527,7 @@ ${add}` : add;
   };
 
   const openPresentation = () => {
-    window.open(`/prosits/${prositId}/presentation?tab=${tab}`, `presentation-${prositId}`, "popup,width=1280,height=800");
+    window.open(`/prosits/${prositId}/presentation?tab=${kind}`, `presentation-${prositId}`, "popup,width=1280,height=800");
   };
 
   // ---------- raccourcis clavier ----------
@@ -530,8 +535,6 @@ ${add}` : add;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]") && e.key !== "F1") return;
-      // prise de notes ouverte : seuls annuler / rétablir restent actifs
-      if (scribeOpen && !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key))) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
       if (e.key === "F1") {
@@ -563,7 +566,7 @@ ${add}` : add;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, goTo, navItems.length, undo, redo, scribeOpen]);
+  }, [active, goTo, navItems.length, undo, redo]);
 
   // ---------- import d'un .docx ----------
 
@@ -571,7 +574,7 @@ ${add}` : add;
     setNotice(null);
     try {
       // l'onglet ouvert et le nom du fichier ne sont que des indices : le type lu dans le document l'emporte
-      const hint: DocType = /retour|cer/i.test(file.name) ? "retour" : /aller/i.test(file.name) ? "aller" : tab;
+      const hint: DocType = /retour|cer/i.test(file.name) ? "retour" : /aller/i.test(file.name) ? "aller" : kind;
       const fd = new FormData();
       fd.append("file", file);
       fd.append("type", hint);
@@ -684,9 +687,9 @@ ${add}` : add;
             </button>
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
-            <button className={`btn ${assistantOpen ? "border-ink" : ""}`} onClick={() => setAssistantOpen((o) => !o)} title="Aide à la rédaction" aria-pressed={assistantOpen}>
+            {!notes && <button className={`btn ${assistantOpen ? "border-ink" : ""}`} onClick={() => setAssistantOpen((o) => !o)} title="Aide à la rédaction" aria-pressed={assistantOpen}>
               <IconEdit /> <span className="hidden md:inline">Rédaction</span>
-            </button>
+            </button>}
             <button className="btn" onClick={formatDocument} title="Mise en forme automatique : nettoie le texte, structure le plan d’action, fusionne les doublons (Ctrl+Z pour annuler)">
               <IconWand /> <span className="hidden md:inline">Mettre en forme</span>
             </button>
@@ -720,7 +723,7 @@ ${add}` : add;
         </div>
         {/* Onglets Aller / Retour */}
         <div className="mt-3 flex items-end gap-1 border-b border-line" role="tablist">
-          {(["aller", "retour"] as const).map((t) => (
+          {(["aller", "retour", ...(iAmScribe || notes ? (["notes"] as const) : [])] as const).map((t) => (
             <button
               key={t}
               role="tab"
@@ -728,15 +731,16 @@ ${add}` : add;
               onClick={() => switchTab(t)}
               className={`title-cesi -mb-px whitespace-nowrap border-b-[3px] px-4 py-1.5 text-sm ${tab === t ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}
             >
-              <span className="hidden sm:inline">Prosit </span>
-              {t}
+              {t === "notes" ? (
+                "Prise de notes"
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Prosit </span>
+                  {t}
+                </>
+              )}
             </button>
           ))}
-          {iAmScribe && (
-            <button className="btn btn-primary mb-1 ml-3 py-1 text-xs" onClick={() => toggleScribe(true)} title="Tu es le scribe : noter les définitions du groupe">
-              Prise de notes
-            </button>
-          )}
           <div className="ml-auto flex gap-1 pb-1 lg:hidden" role="group" aria-label="Affichage">
             {(["form", "preview"] as const).map((v) => (
               <button key={v} onClick={() => setMobileView(v)} className={`rounded-sm px-2.5 py-1 text-xs ${mobileView === v ? "bg-ink text-bg" : "text-muted"}`}>
@@ -800,10 +804,12 @@ ${add}` : add;
             </button>
             {metaOpen && (
               <div className="border-t border-line px-4 py-4">
-                <MetaForm type={tab} meta={meta} overrides={tab === "retour" ? doc.overrides : null} onChange={setMeta} onReset={resetMeta} />
+                <MetaForm type={kind} meta={meta} overrides={kind === "retour" ? overrides : null} onChange={setMeta} onReset={resetMeta} />
               </div>
             )}
           </section>
+
+          {notes && <ScribePaste content={merged.content} onChange={(patch) => setDoc("notes", { content: { ...merged.content, ...patch } })} />}
 
           {tab === "retour" && (
             <div className="flex flex-wrap items-center gap-3 rounded-sm border border-dashed border-line bg-surface px-4 py-3 text-xs text-muted">
@@ -877,7 +883,7 @@ ${add}` : add;
                     {n && <span className="mr-2 text-muted">{toRoman(n)}</span>}
                     <span className="underline-accent">{s.title}</span>
                   </h2>
-                  {s.fields.some((f) => f.kind !== "role") && <BlockAssist label={s.title} onSubmit={(ins) => assistBlock(s, ins)} />}
+                  {!notes && s.fields.some((f) => f.kind !== "role") && <BlockAssist label={s.title} onSubmit={(ins) => assistBlock(s, ins)} />}
                 </div>
                 <div className={isRoles ? "grid gap-3 sm:grid-cols-2" : "space-y-4"}>
                   {s.fields.map((f) => (
@@ -886,8 +892,8 @@ ${add}` : add;
                       field={f}
                       value={doc.content[f.key]}
                       onChange={(v) => setField(f.key, v)}
-                      assistContext={{ tab, section: s.title }}
-                      onAssist={assistTarget}
+                      assistContext={{ tab: kind, section: s.title }}
+                      onAssist={notes ? undefined : assistTarget}
                     />
                   ))}
                 </div>
@@ -897,7 +903,7 @@ ${add}` : add;
 
           <div className="flex gap-2 xl:hidden">
             <button className="btn btn-ghost flex-1 justify-center text-xs text-danger" onClick={resetProsit}>
-              <IconTrash width={14} height={14} /> Réinitialiser le prosit {tab}
+              <IconTrash width={14} height={14} /> Réinitialiser {notes ? "les notes" : `le prosit ${tab}`}
             </button>
           </div>
         </div>
@@ -923,25 +929,15 @@ ${add}` : add;
                 <IconExpand width={14} height={14} /> Plein écran
               </button>
             </div>
-            <Preview meta={meta} type={tab} content={renderContent} settings={settings} />
+            <Preview meta={meta} type={kind} content={renderContent} settings={settings} />
           </div>
         </div>
       </div>
 
-      {retourMerged && (
-        <ScribeView
-          title={prositTitle(meta).title}
-          content={retourMerged}
-          onChange={(patch, group) => setDoc("retour", { content: { ...history.get().docs.retour.content, ...patch } }, group)}
-          onClose={() => toggleScribe(false)}
-          status={<SaveIndicator status={status} error={error} onRetry={retry} />}
-        />
-      )}
-
       {fullscreen && (
         <FullscreenPreview
           meta={meta}
-          type={tab}
+          type={kind}
           content={renderContent}
           settings={settings}
           documentId={doc.id}
@@ -955,7 +951,7 @@ ${add}` : add;
         open={assistantOpen}
         onClose={() => setAssistantOpen(false)}
         prositId={prositId}
-        tab={tab}
+        tab={kind}
         links={links}
         onLinksChange={setLinks}
         focus={focus}
@@ -1005,7 +1001,7 @@ function FieldEditor({
   value: Content[string];
   onChange: (v: Content[string]) => void;
   assistContext: { tab: DocType; section: string };
-  onAssist: (target: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction) => void;
+  onAssist?: (target: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction) => void;
 }) {
   const id = `f-${field.key}`;
   if (field.kind === "role") {
@@ -1040,7 +1036,7 @@ function FieldEditor({
           splitPaste={field.key === "objectifs"}
           extraCols={field.asTable && field.asTable.length > 2 ? field.asTable.slice(2) : undefined}
           onAssist={
-            field.noAi
+            field.noAi || !onAssist
               ? undefined
               : (item, action) =>
                   onAssist(
@@ -1078,7 +1074,7 @@ function TextFieldWithAssist({
   value: string;
   onChange: (v: string) => void;
   assistContext: { tab: DocType; section: string };
-  onAssist: (target: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction) => void;
+  onAssist?: (target: Exclude<AssistTarget, { kind: "block" }>, action: AssistAction) => void;
 }) {
   const target: Exclude<AssistTarget, { kind: "block" }> = { kind: "field", ...assistContext, fieldKey: field.key, fieldLabel: field.label, text: value };
   return (
@@ -1091,7 +1087,7 @@ function TextFieldWithAssist({
         onChange={(e) => onChange(e.target.value)}
         rows={field.key === "contenu" ? 16 : 4}
       />
-      <AssistMenu
+      {onAssist && <AssistMenu
         className="absolute top-1 right-1"
         title={`Corriger ou rédiger « ${field.label} »`}
         items={[
@@ -1099,7 +1095,7 @@ function TextFieldWithAssist({
           { label: "Améliorer la rédaction", onSelect: () => onAssist(target, "improve"), disabled: !value.trim() },
           { label: writeLabel(target), onSelect: () => onAssist(target, "write") },
         ]}
-      />
+      />}
     </div>
   );
 }

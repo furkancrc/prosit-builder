@@ -120,6 +120,13 @@ function migrate(db: Database.Database) {
       PRAGMA user_version = 6;
     `);
   }
+  if (version < 7) {
+    // Prise de notes du scribe : un prosit retour à part, le vrai retour n'est pas touché.
+    db.exec(`
+      ALTER TABLE prosits ADD COLUMN scribe TEXT NOT NULL DEFAULT '{}';
+      PRAGMA user_version = 7;
+    `);
+  }
 }
 
 /** Années FISA A3 à A5, et les blocs de formation de l'A3 (calendrier 2026-27). */
@@ -237,7 +244,19 @@ export function getDocuments(prositId: string): DocumentRow[] {
   return rows.map(rowToDoc);
 }
 
+const SCRIBE = "scribe-";
+
+/** Notes du scribe d'un prosit : même forme qu'un retour (mêmes rubriques, aperçu, export). */
+export function getScribeDocument(prositId: string): DocumentRow | undefined {
+  const r = db().prepare("SELECT scribe, updated_at FROM prosits WHERE id = ?").get(prositId) as { scribe: string; updated_at: string } | undefined;
+  if (!r) return undefined;
+  const c = ContentSchema.safeParse(JSON.parse(r.scribe || "{}"));
+  const retour = getDocuments(prositId).find((d) => d.type === "retour");
+  return { id: SCRIBE + prositId, prositId, type: "retour", metaOverrides: retour?.metaOverrides ?? {}, content: c.success ? c.data : {}, updatedAt: r.updated_at };
+}
+
 export function getDocument(id: string): DocumentRow | undefined {
+  if (id.startsWith(SCRIBE)) return getScribeDocument(id.slice(SCRIBE.length));
   const r = db().prepare("SELECT * FROM documents WHERE id = ?").get(id) as Parameters<typeof rowToDoc>[0] | undefined;
   return r && rowToDoc(r);
 }
@@ -301,6 +320,7 @@ export function duplicateProsit(id: string): string | undefined {
     Object.fromEntries(docs.map((d) => [d.type, d.content])),
   );
   setHelpLinks(newId, p.liensAide);
+  db().prepare("UPDATE prosits SET scribe = (SELECT scribe FROM prosits WHERE id = ?) WHERE id = ?").run(id, newId);
   setPrositMatiere(newId, p.matiereId);
   for (const d of docs) {
     if (Object.keys(d.metaOverrides).length) {
@@ -315,6 +335,10 @@ export function updateDocument(id: string, patch: { content?: Content; metaOverr
   if (!d) return undefined;
   const t = now();
   const content = patch.content ? ContentSchema.parse(patch.content) : d.content;
+  if (id.startsWith(SCRIBE)) {
+    db().prepare("UPDATE prosits SET scribe = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(content), t, d.prositId);
+    return getDocument(id);
+  }
   const mo = patch.metaOverrides ? MetaPatchSchema.parse(patch.metaOverrides) : d.metaOverrides;
   const tx = db().transaction(() => {
     db().prepare("UPDATE documents SET content = ?, meta_overrides = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(content), JSON.stringify(mo), t, id);

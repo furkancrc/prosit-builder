@@ -219,7 +219,7 @@ function TableBlock({ block, onChange }: { block: Extract<RichBlock, { type: "ta
                       rows={1}
                       value={c}
                       onChange={(e) => setCell(ri, ci, e.target.value)}
-                      className={`block min-h-8 w-full min-w-24 resize-y bg-transparent px-1.5 py-1 outline-none focus:bg-accent/10 ${block.header && ri === 0 ? "font-semibold" : ""}`}
+                      className={`block min-h-8 w-full min-w-24 resize-y [field-sizing:content] bg-transparent px-1.5 py-1 outline-none focus:bg-accent/10 ${block.header && ri === 0 ? "font-semibold" : ""}`}
                       aria-label={`Ligne ${ri + 1}, colonne ${ci + 1}`}
                     />
                   </td>
