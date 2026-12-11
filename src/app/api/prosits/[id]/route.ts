@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { handle, jsonError } from "@/lib/api";
-import { deleteProsit, getDocuments, getProsit, updateProsit } from "@/lib/db";
+import { deleteProsit, getDocuments, getProsit, getScribeDocument, updateProsit } from "@/lib/db";
 import { MetaPatchSchema } from "@/lib/schema";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export function GET(_req: Request, { params }: Ctx) {
     const { id } = await params;
     const prosit = getProsit(id);
     if (!prosit) return jsonError(404, "Prosit introuvable");
-    return NextResponse.json({ prosit, documents: getDocuments(id) });
+    return NextResponse.json({ prosit, documents: getDocuments(id), scribe: getScribeDocument(id) });
   });
 }
 

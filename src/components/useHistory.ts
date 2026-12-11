@@ -55,6 +55,16 @@ export function useHistory<T>(initial: () => T) {
     return next;
   }, []);
 
+  /** Remplace l'état et vide l'historique (données rechargées depuis le serveur). */
+  const reset = useCallback((next: T) => {
+    past.current = [];
+    future.current = [];
+    last.current = null;
+    current.current = next;
+    setState(next);
+    bump((n) => n + 1);
+  }, []);
+
   return {
     state,
     /** Valeur à jour même entre deux rendus (pour les gestionnaires d'événements). */
@@ -62,6 +72,7 @@ export function useHistory<T>(initial: () => T) {
     commit,
     undo,
     redo,
+    reset,
     canUndo: past.current.length > 0,
     canRedo: future.current.length > 0,
   };

@@ -76,6 +76,14 @@ function filled(v: Content[string] | undefined): boolean {
   return Array.isArray(v) && v.some((i) => i.text.trim() !== "");
 }
 
+/** État de l'éditeur à partir des données du serveur. */
+function editorState(prosit: PrositRow, documents: DocumentRow[], scribe: DocumentRow): EditorState {
+  const docs = {} as Record<EditorTab, DocState>;
+  for (const d of documents) docs[d.type] = { id: d.id, content: coerceContent(getTemplate(d.type), d.content), overrides: d.metaOverrides };
+  docs.notes = { id: scribe.id, content: coerceContent(getTemplate("retour"), scribe.content), overrides: {} };
+  return { base: Object.fromEntries(META_KEYS.map((k) => [k, prosit[k] ?? ""])) as Meta, docs };
+}
+
 export function Editor({ prosit: initialProsit, documents, scribe, settings: initialSettings }: Props) {
   // réglages vivants : le changement de mise en page s'applique tout de suite à l'aperçu
   const [settings, setSettings] = useState(initialSettings);
@@ -117,14 +125,32 @@ export function Editor({ prosit: initialProsit, documents, scribe, settings: ini
   const previewRef = useRef<HTMLDivElement>(null);
   const navLock = useRef(0);
 
-  const history = useHistory<EditorState>(() => {
-    const docs = {} as Record<EditorTab, DocState>;
-    for (const d of documents) docs[d.type] = { id: d.id, content: coerceContent(getTemplate(d.type), d.content), overrides: d.metaOverrides };
-    docs.notes = { id: scribe.id, content: coerceContent(getTemplate("retour"), scribe.content), overrides: {} };
-    return { base: Object.fromEntries(META_KEYS.map((k) => [k, initialProsit[k] ?? ""])) as Meta, docs };
-  });
+  const history = useHistory<EditorState>(() => editorState(initialProsit, documents, scribe));
   const { base, docs } = history.state;
   const { schedule, flush, retry, status, error } = useSaver();
+
+  // Les données reçues en props peuvent être une ancienne copie : Next.js réaffiche la page mise en cache
+  // quand on revient avec « Précédent ». On relit le prosit sur le serveur avant toute écriture, sinon
+  // la première sauvegarde remplacerait ce qui a été enregistré depuis (un retour généré, par exemple).
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const initial = history.get();
+    let cancelled = false;
+    api<{ prosit: PrositRow; documents: DocumentRow[]; scribe: DocumentRow }>(`/api/prosits/${prositId}`)
+      .then((r) => {
+        if (cancelled || r.prosit.updatedAt === initialProsit.updatedAt) return;
+        // déjà modifié entre-temps ici : ces modifications partent au serveur, on les garde
+        if (history.get() !== initial) return;
+        history.reset(editorState(r.prosit, r.documents, r.scribe));
+        setLinks(r.prosit.liensAide);
+      })
+      .catch(() => undefined)
+      .finally(() => !cancelled && setLoaded(true));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prositId]);
 
   const doc = docs[tab];
   // Retour : ce qui est affiché / exporté = retour fusionné avec l'aller (sans toucher aux données saisies)
@@ -243,12 +269,12 @@ export function Editor({ prosit: initialProsit, documents, scribe, settings: ini
   // Premier passage sur un retour (ou une prise de notes) vide : on le pré-remplit avec l'aller.
   const autoSynced = useRef(new Set<EditorTab>());
   useEffect(() => {
-    if (tab === "aller" || autoSynced.current.has(tab)) return;
+    if (!loaded || tab === "aller" || autoSynced.current.has(tab)) return;
     autoSynced.current.add(tab);
     const s = history.get();
     if (isContentEmpty(s.docs[tab].content) && !isContentEmpty(s.docs.aller.content)) syncFromAller(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
+  }, [tab, loaded]);
 
   const switchTab = (t: EditorTab) => {
     if (t === "notes") setAssistantOpen(false);
@@ -532,11 +558,28 @@ ${add}` : add;
 
   // ---------- raccourcis clavier ----------
 
+  /** Ctrl+S : envoie tout de suite les modifications en attente au lieu d'attendre le délai. */
+  const saveNow = useCallback(() => {
+    flush()
+      .then(() => {
+        const msg = "Toutes les modifications sont enregistrées.";
+        setNotice(msg);
+        setTimeout(() => setNotice((n) => (n === msg ? null : n)), 2000);
+      })
+      .catch((e: unknown) => setNotice(`Non enregistré : ${(e as Error).message}`));
+  }, [flush]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]") && e.key !== "F1") return;
       const ctrl = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      // Ctrl+S enregistre tout de suite (jamais la boîte « Enregistrer la page » du navigateur), même dialogue ouvert
+      if (ctrl && !e.altKey && !e.shiftKey && k === "s") {
+        e.preventDefault();
+        if (!e.repeat) saveNow();
+        return;
+      }
+      if (document.querySelector("dialog[open]") && e.key !== "F1") return;
       if (e.key === "F1") {
         e.preventDefault();
         setHelpOpen((o) => !o);
@@ -547,9 +590,6 @@ ${add}` : add;
       } else if (ctrl && !e.altKey && k === "y") {
         e.preventDefault();
         redo();
-      } else if (ctrl && !e.altKey && k === "s") {
-        e.preventDefault();
-        setDownload("docx");
       } else if (ctrl && e.key === "Enter") {
         e.preventDefault();
         goTo(active + (e.shiftKey ? -1 : 1));
@@ -566,7 +606,7 @@ ${add}` : add;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, goTo, navItems.length, undo, redo]);
+  }, [active, goTo, navItems.length, undo, redo, saveNow]);
 
   // ---------- import d'un .docx ----------
 
@@ -702,7 +742,7 @@ ${add}` : add;
             <button className="btn" onClick={() => fileRef.current?.click()} title="Pré-remplir depuis un .docx existant">
               <IconUpload /> <span className="hidden md:inline">Importer</span>
             </button>
-            <button className="btn btn-primary flex-1 justify-center sm:flex-none" onClick={() => setDownload("docx")} title="Ctrl+S">
+            <button className="btn btn-primary flex-1 justify-center sm:flex-none" onClick={() => setDownload("docx")}>
               <IconDownload /> Word <span className="hidden lg:inline">(.docx)</span>
             </button>
             <button className="btn btn-primary flex-1 justify-center sm:flex-none" onClick={() => setDownload("pdf")}>

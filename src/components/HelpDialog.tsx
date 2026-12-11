@@ -27,7 +27,7 @@ export function HelpDialog({ open, onClose, sections }: { open: boolean; onClose
   const general: [string, string[]][] = [
     ["Rubrique suivante", ["Ctrl", "Entrée"]],
     ["Rubrique précédente", ["Ctrl", "Maj", "Entrée"]],
-    ["Télécharger en Word", ["Ctrl", "S"]],
+    ["Enregistrer", ["Ctrl", "S"]],
     ["Annuler", ["Ctrl", "Z"]],
     ["Rétablir", ["Ctrl", "Maj", "Z"]],
     ["Changer de thème", ["Ctrl", "Alt", "L"]],

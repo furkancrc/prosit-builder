@@ -104,6 +104,15 @@ export function useSaver(delay = 700) {
     for (const key of [...pending.current.keys()]) void exec(key).catch(() => undefined);
   }, [exec, queue]);
 
+  // Quitter l'éditeur (navigation dans l'application) : envoyer tout de suite ce qui attendait le délai,
+  // pour que le serveur soit à jour si l'on revient aussitôt sur ce prosit.
+  useEffect(
+    () => () => {
+      for (const key of [...pending.current.keys()]) void exec(key).catch(() => undefined);
+    },
+    [exec],
+  );
+
   // Revenir en ligne → réessayer aussitôt
   useEffect(() => {
     const onOnline = () => retry();
