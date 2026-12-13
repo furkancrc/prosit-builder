@@ -136,6 +136,20 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
     setDownloading(null);
   };
 
+  const downloadAll = (matiereId: string | null, count: number) => {
+    const key = matiereId ?? UNCLASSIFIED;
+    return (
+      <button
+        className="btn btn-ghost text-xs"
+        onClick={() => download(key, matiereId ? `/api/export?matiere=${matiereId}` : "/api/export")}
+        disabled={busy || count === 0}
+        title="Tous les prosits de ce bloc (aller et retour) en PDF, dans un zip"
+      >
+        <IconDownload width={14} height={14} /> {downloading === key ? "Préparation du zip…" : "Tout télécharger"}
+      </button>
+    );
+  };
+
   // ---------- années et matières ----------
 
   const addAnnee = () => {
@@ -267,16 +281,8 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
         <h1 className="title-cesi text-2xl sm:text-3xl">
           <span className="underline-accent">Mes prosits</span>
         </h1>
-        <button
-          className="btn ml-auto"
-          onClick={() => download("all", "/api/export")}
-          disabled={busy || items.length === 0}
-          title="Tous les prosits (aller et retour) en PDF, dans un zip"
-        >
-          <IconDownload /> {downloading === "all" ? "Préparation du zip…" : "Tout télécharger"}
-        </button>
         {enCours && (
-          <button className="btn btn-primary" onClick={() => create(enCours.id)} disabled={busy} title={`Créer dans « ${enCours.nom} »`}>
+          <button className="btn btn-primary ml-auto" onClick={() => create(enCours.id)} disabled={busy} title={`Créer dans « ${enCours.nom} »`}>
             <IconPlus /> Nouveau prosit <span className="hidden sm:inline">· {enCours.nom}</span>
           </button>
         )}
@@ -318,6 +324,7 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
             <h2 className="title-cesi text-base">Non classés</h2>
             <span className="text-xs text-muted">Range-les dans une matière avec le menu de chaque prosit.</span>
             <div className="ml-auto flex gap-1">
+              {downloadAll(null, unclassified.length)}
               <button className="btn btn-ghost text-xs" onClick={() => askImport(null)} disabled={busy}>
                 <IconUpload width={14} height={14} /> Importer
               </button>
@@ -363,6 +370,7 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
                     <div className="flex items-center gap-1">
                       <button className="btn btn-ghost btn-icon" title="Modifier la matière" aria-label={`Modifier ${m.nom}`} onClick={() => setEditing(m.id)}><IconEdit /></button>
                       <button className="btn btn-ghost btn-icon text-danger" title="Supprimer la matière" aria-label={`Supprimer ${m.nom}`} onClick={() => deleteMatiere(m)} disabled={busy}><IconTrash /></button>
+                      {downloadAll(m.id, ps.length)}
                       <button className="btn btn-ghost text-xs" onClick={() => askImport(m.id)} disabled={busy} title="Importer un .docx dans cette matière">
                         <IconUpload width={14} height={14} /> Importer
                       </button>
