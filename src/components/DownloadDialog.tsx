@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { downloadFile } from "@/lib/client-api";
 import { withExtension } from "@/lib/filename";
 import { IconDownload } from "./icons";
 
@@ -36,16 +37,7 @@ export function DownloadDialog({ open, format, defaultName, documentId, beforeDo
     try {
       await beforeDownload();
       const filename = withExtension(name || defaultName, format);
-      const res = await fetch(`/api/documents/${documentId}/export?format=${format}&filename=${encodeURIComponent(filename)}`);
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `Erreur ${res.status}`);
-      const blob = await res.blob();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      await downloadFile(`/api/documents/${documentId}/export?format=${format}&filename=${encodeURIComponent(filename)}`, filename);
       onClose();
     } catch (err) {
       setError((err as Error).message);

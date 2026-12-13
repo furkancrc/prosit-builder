@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AnneeRow, MatiereRow, PrositRow } from "@/lib/db";
 import { compareProsits, formatDateFr, numeroFromFilename, prositLabel, prositTitle } from "@/lib/meta";
-import { api } from "@/lib/client-api";
+import { api, downloadFile } from "@/lib/client-api";
 import { currentMatiere, defaultAnneeId } from "@/lib/dossiers";
 import type { Content } from "@/lib/schema";
 import { retourToAller } from "@/lib/templates";
-import { IconCopy, IconEdit, IconPlus, IconTrash, IconUpload } from "./icons";
+import { AssistMenu } from "./AssistMenu";
+import { IconCopy, IconDownload, IconEdit, IconPlus, IconTrash, IconUpload } from "./icons";
 
 const UNCLASSIFIED = "non-classes";
 const STORE_KEY = "prosit-builder:annee";
@@ -24,6 +25,7 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
   const [addingMatiere, setAddingMatiere] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const importTarget = useRef<string | null>(null);
 
@@ -126,6 +128,14 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
       router.push(`/prosits/${id}?tab=${type}`);
     });
 
+  // ---------- téléchargements (PDF) ----------
+
+  const download = async (key: string, url: string) => {
+    setDownloading(key);
+    await run(() => downloadFile(url));
+    setDownloading(null);
+  };
+
   // ---------- années et matières ----------
 
   const addAnnee = () => {
@@ -225,6 +235,15 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
             </optgroup>
           ))}
         </select>
+        <AssistMenu
+          title={downloading === p.id ? "Préparation du PDF…" : "Télécharger en PDF"}
+          icon={<IconDownload className={downloading === p.id ? "animate-pulse" : undefined} />}
+          items={(["aller", "retour"] as const).map((type) => ({
+            label: `Télécharger le prosit ${type} (PDF)`,
+            onSelect: () => download(p.id, `/api/prosits/${p.id}/pdf?type=${type}`),
+            disabled: busy,
+          }))}
+        />
         <button className="btn btn-ghost btn-icon" title="Modifier le numéro et le thème" aria-label="Modifier le numéro et le thème" onClick={() => setRenaming(p.id)}><IconEdit /></button>
         <button className="btn btn-ghost btn-icon" title="Dupliquer" aria-label="Dupliquer" onClick={() => duplicate(p.id)} disabled={busy}><IconCopy /></button>
         <button className="btn btn-ghost btn-icon text-danger" title="Supprimer" aria-label="Supprimer" onClick={() => remove(p)} disabled={busy}><IconTrash /></button>
@@ -248,8 +267,16 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
         <h1 className="title-cesi text-2xl sm:text-3xl">
           <span className="underline-accent">Mes prosits</span>
         </h1>
+        <button
+          className="btn ml-auto"
+          onClick={() => download("all", "/api/export")}
+          disabled={busy || items.length === 0}
+          title="Tous les prosits (aller et retour) en PDF, dans un zip"
+        >
+          <IconDownload /> {downloading === "all" ? "Préparation du zip…" : "Tout télécharger"}
+        </button>
         {enCours && (
-          <button className="btn btn-primary ml-auto" onClick={() => create(enCours.id)} disabled={busy} title={`Créer dans « ${enCours.nom} »`}>
+          <button className="btn btn-primary" onClick={() => create(enCours.id)} disabled={busy} title={`Créer dans « ${enCours.nom} »`}>
             <IconPlus /> Nouveau prosit <span className="hidden sm:inline">· {enCours.nom}</span>
           </button>
         )}
@@ -286,7 +313,7 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
       </div>
 
       {anneeId === UNCLASSIFIED || !annee ? (
-        <section className="overflow-hidden rounded-sm border border-line bg-surface">
+        <section className="rounded-sm border border-line bg-surface">
           <div className="flex flex-wrap items-center gap-2 px-4 py-3">
             <h2 className="title-cesi text-base">Non classés</h2>
             <span className="text-xs text-muted">Range-les dans une matière avec le menu de chaque prosit.</span>
@@ -319,7 +346,7 @@ export function PrositList({ initial, initialDossiers }: { initial: PrositRow[];
             const ps = items.filter((p) => p.matiereId === m.id);
             const current = enCours?.id === m.id;
             return (
-              <section key={m.id} className={`overflow-hidden rounded-sm border bg-surface ${current ? "border-ink/40" : "border-line"}`}>
+              <section key={m.id} className={`rounded-sm border bg-surface ${current ? "border-ink/40" : "border-line"}`}>
                 {editing === m.id ? (
                   <MatiereForm initial={m} onCancel={() => setEditing(null)} onSave={(d) => saveMatiere(d, m)} busy={busy} />
                 ) : (

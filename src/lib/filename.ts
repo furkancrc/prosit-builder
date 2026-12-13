@@ -55,3 +55,20 @@ export function withExtension(name: string, ext: "docx" | "pdf"): string {
   const base = sanitizeFilename(name.replace(/\.(docx|pdf)$/i, ""));
   return `${base}.${ext}`;
 }
+
+/** Chemin libre dans une archive : « a.pdf », puis « a_2.pdf », « a_3.pdf »… (casse ignorée, comme sous Windows). */
+export function uniquePath(base: string, ext: string, taken: Set<string>): string {
+  let path = `${base}.${ext}`;
+  for (let n = 2; taken.has(path.toLowerCase()); n++) path = `${base}_${n}.${ext}`;
+  taken.add(path.toLowerCase());
+  return path;
+}
+
+/** En-têtes d'une réponse téléchargée en fichier. */
+export function attachment(filename: string, mime: string): Record<string, string> {
+  return {
+    "Content-Type": mime,
+    "Content-Disposition": `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    "Cache-Control": "no-store",
+  };
+}

@@ -45,3 +45,16 @@ export async function saveHelpLinks(prositId: string, links: import("./sources")
   const r = await api<{ links: import("./sources").HelpLink[] }>(`/api/prosits/${prositId}/liens`, { method: "PUT", body: JSON.stringify({ links }) });
   return r.links;
 }
+
+/** Télécharge un fichier généré par le serveur ; le nom vient de la réponse s'il n'est pas imposé. */
+export async function downloadFile(url: string, filename?: string): Promise<void> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `Erreur ${res.status}`);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await res.blob());
+  a.download = filename ?? /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "prosit";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}

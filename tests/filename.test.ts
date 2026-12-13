@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFilename, sanitizeFilename, shortTheme, withExtension } from "@/lib/filename";
+import { buildFilename, sanitizeFilename, shortTheme, withExtension, uniquePath } from "@/lib/filename";
 import { effectiveMeta, deriveNomForType } from "@/lib/meta";
 import { normalizeList, type Meta } from "@/lib/schema";
 
@@ -89,5 +89,14 @@ describe("reprise de l'aller dans le retour", () => {
     expect(mots).toHaveLength(2);
     expect(mots[0].detail).toBe("Définition gardée");
     expect(added).toBe(2); // rôle scribe + « CPU »
+  });
+});
+
+describe("uniquePath", () => {
+  it("numérote les noms en double, sans tenir compte de la casse", () => {
+    const taken = new Set<string>();
+    expect(uniquePath("A/B/Prosit", "pdf", taken)).toBe("A/B/Prosit.pdf");
+    expect(uniquePath("A/B/prosit", "pdf", taken)).toBe("A/B/prosit_2.pdf");
+    expect(uniquePath("A/B/Prosit", "pdf", taken)).toBe("A/B/Prosit_3.pdf");
   });
 });

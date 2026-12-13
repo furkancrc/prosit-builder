@@ -9,8 +9,8 @@ export interface AssistMenuItem {
   disabled?: boolean;
 }
 
-/** Petit bouton crayon qui ouvre les actions de l'assistant pour un élément ou un champ. */
-export function AssistMenu({ items, title = "Rédaction", className = "" }: { items: AssistMenuItem[]; title?: string; className?: string }) {
+/** Petit bouton (crayon par défaut) qui ouvre un menu d'actions : assistant d'un champ, téléchargements d'un prosit. */
+export function AssistMenu({ items, title = "Rédaction", className = "", icon }: { items: AssistMenuItem[]; title?: string; className?: string; icon?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -37,7 +37,7 @@ export function AssistMenu({ items, title = "Rédaction", className = "" }: { it
         aria-expanded={open}
         className={`inline-flex rounded-sm p-1.5 hover:text-ink ${open ? "text-ink" : "text-muted"}`}
       >
-        <IconEdit />
+        {icon ?? <IconEdit />}
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-52 rounded-sm border border-line bg-surface py-1 text-sm shadow-lg">
